@@ -725,7 +725,7 @@
           <div style="font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">
             DEEP SPACE OBSERVATORY
           </div>
-          <h2 style="font-size:19px; font-weight:600; color:var(--text-primary); margin-bottom:6px;">Raks Omniverse</h2>
+          <h2 style="display:flex; align-items:center; gap:9px; font-size:19px; font-weight:600; color:var(--text-primary); margin-bottom:8px;"><img src="/raks-logo.png" alt="RAKS" class="cosmic-inline-logo" /><span>Omniverse</span></h2>
           <p style="font-size:12.5px; color:var(--text-secondary); line-height:1.5; margin-bottom:12px;">
             Click any galaxy to zoom into its star system and explore student projects and constellations.
           </p>
@@ -3356,13 +3356,19 @@
               <input type="text" class="form-input" id="tch-stu-sec" value="A (Cambridge AS)" />
             </div>
           </div>
-          <div class="form-group">
-            <label class="form-label">Initial Galaxy Membership</label>
-            <select class="form-select" id="tch-stu-gal">
-              ${state.universe.galaxies.map((g) => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('')}
-            </select>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Initial Galaxy Membership</label>
+              <select class="form-select" id="tch-stu-gal">
+                ${state.universe.galaxies.map((g) => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Default Password</label>
+              <input type="text" class="form-input" id="tch-stu-pwd" value="omniverse2050" />
+            </div>
           </div>
-          <button class="btn btn-primary" id="tch-create-student-btn" style="width:100%;">Create Student Account</button>
+          <button type="button" class="btn btn-primary" id="tch-create-student-btn" style="width:100%;">Create Student Account</button>
         </div>
 
         <div class="cosmic-card">
@@ -3420,13 +3426,20 @@
                       </span>
                     </td>
                     <td>
-                      ${
-                        isOwner
-                          ? `<button class="btn btn-ghost btn-sm" data-tch-toggle-stu="${s.id}" data-cur-status="${s.account_status || 'active'}">
-                              ${(s.account_status || 'active') === 'active' ? 'Suspend' : 'Activate'}
-                            </button>`
-                          : `<span style="font-size:11px; color:var(--text-muted);">Created by another mentor</span>`
-                      }
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        ${
+                          isOwner
+                            ? `<button type="button" class="btn btn-ghost btn-sm" data-tch-toggle-stu="${s.id}" data-cur-status="${s.account_status || 'active'}">
+                                ${(s.account_status || 'active') === 'active' ? 'Suspend' : 'Activate'}
+                              </button>`
+                            : `<span style="font-size:11px; color:var(--text-muted);">Created by another mentor</span>`
+                        }
+                        ${
+                          state.user.role === 'admin'
+                            ? `<button type="button" class="btn btn-danger btn-sm" data-delete-user="${s.id}" data-user-name="${escapeHtml(s.name)}" data-user-role="student">Delete</button>`
+                            : ''
+                        }
+                      </div>
                     </td>
                   </tr>
                 `;
@@ -3476,12 +3489,15 @@
       });
     });
 
+    bindUserStatusButtons(container, () => renderTeacherStudentManagement(container));
+
     document.getElementById('tch-create-student-btn').addEventListener('click', async () => {
       const name = document.getElementById('tch-stu-name').value.trim();
       const email = document.getElementById('tch-stu-email').value.trim();
       const grade = document.getElementById('tch-stu-grade').value.trim();
       const section = document.getElementById('tch-stu-sec').value.trim();
       const galaxy_id = document.getElementById('tch-stu-gal').value;
+      const password = document.getElementById('tch-stu-pwd').value.trim();
 
       if (!name || !email) {
         showToast('Validation Error', 'Student name and email are required.', 'error');
@@ -3490,7 +3506,7 @@
       try {
         const res = await api('/api/users/students', {
           method: 'POST',
-          body: JSON.stringify({ name, email, grade, section, galaxy_id }),
+          body: JSON.stringify({ name, email, grade, section, galaxy_id, password }),
         });
         const authMe = await api('/api/auth/me');
         state.demoUsers = authMe.demoUsers || [];
@@ -4028,7 +4044,9 @@
     });
 
     container.querySelectorAll('[data-delete-user]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const uId = btn.getAttribute('data-delete-user');
         const uName = btn.getAttribute('data-user-name') || 'this user';
         const uRole = btn.getAttribute('data-user-role') || 'account';
@@ -4038,7 +4056,11 @@
           const authMe = await api('/api/auth/me');
           state.demoUsers = authMe.demoUsers || [];
           await refreshUniverseData();
-          renderAdminPortal(document.getElementById('view-root'));
+          if (state.route === '/admin') {
+            renderAdminPortal(document.getElementById('view-root'));
+          } else {
+            rerender();
+          }
           showToast('Account Deleted', `Removed ${uRole} account ${uName}.`, 'info');
         } catch (err) {
           showToast('Error', err.message, 'error');
