@@ -52,14 +52,14 @@ function getSeedData() {
   const galaxies = [
     {
       id: 'gal-ai',
-      code: 'GAL-CSCI-01',
-      name: 'Computer Science Galaxy',
-      description: 'An expansive spiral galaxy dedicated to computer science, algorithms, neural architectures, and software systems.',
-      category: 'Computer Science',
-      objectives: 'Design, build, and benchmark computational models and software that solve real-world challenges.',
+      code: 'GAL-AI-01',
+      name: 'Artificial Intelligence Galaxy',
+      description: 'An expansive spiral galaxy dedicated to machine learning, neural architectures, computer vision, and intelligent systems.',
+      category: 'Artificial Intelligence',
+      objectives: 'Design, train, and benchmark ethical AI models and software that solve real-world challenges.',
       grade_eligibility: 'Grades 9 - 12',
       membership_rules: 'Membership approval required from Galaxy Head before contributing missions.',
-      meeting_info: 'Tuesdays & Thursdays, 15:45 IST • CSci Core Lab 302',
+      meeting_info: 'Tuesdays & Thursdays, 15:45 IST • AI Core Lab 302',
       teacher_id: null,
       accent_color: '#8855FF',
       secondary_color: '#B56BFF',
@@ -74,14 +74,14 @@ function getSeedData() {
     },
     {
       id: 'gal-robotics',
-      code: 'GAL-PHY-02',
-      name: 'Physics Galaxy',
-      description: 'A kinetic orbital system exploring classical mechanics, electromagnetism, optics, robotics, and experimental physics.',
-      category: 'Physics',
-      objectives: 'Investigate physical laws through hands-on instrumentation, simulations, and hardware prototypes.',
+      code: 'GAL-ROBO-02',
+      name: 'Robotics Galaxy',
+      description: 'A kinetic orbital system exploring autonomous rovers, embedded mechatronics, control loops, and sensor-driven hardware.',
+      category: 'Robotics',
+      objectives: 'Design, wire, and program autonomous robotic systems and precision electro-mechanical prototypes.',
       grade_eligibility: 'Grades 8 - 12',
       membership_rules: 'Safety briefing and Galaxy Head approval required.',
-      meeting_info: 'Wednesdays & Fridays, 15:30 IST • Physics Hangar B',
+      meeting_info: 'Wednesdays & Fridays, 15:30 IST • Robotics Hangar B',
       teacher_id: null,
       accent_color: '#48DFFF',
       secondary_color: '#91DFFF',
@@ -96,11 +96,11 @@ function getSeedData() {
     },
     {
       id: 'gal-literature',
-      code: 'GAL-ENG-03',
-      name: 'English Galaxy',
-      description: 'A luminous nebula of literature, creative writing, rhetoric, media studies, and cross-cultural storytelling.',
-      category: 'English',
-      objectives: 'Craft original anthologies, critical essays, and interactive narratives.',
+      code: 'GAL-POET-03',
+      name: 'Poetry Galaxy',
+      description: 'A luminous nebula of lyric poetry, spoken word, verse anthologies, rhythm studies, and expressive storytelling.',
+      category: 'Poetry',
+      objectives: 'Compose original verse collections, spoken-word performances, and annotated poetic studies.',
       grade_eligibility: 'Grades 6 - 12',
       membership_rules: 'Request membership from the Galaxy Head to contribute.',
       meeting_info: 'Mondays, 15:30 IST • Starlight Amphitheatre',
@@ -118,14 +118,14 @@ function getSeedData() {
     },
     {
       id: 'gal-environment',
-      code: 'GAL-BIO-04',
-      name: 'Biology Galaxy',
-      description: 'A vibrant biosphere cluster exploring cellular biology, genetics, ecology, and environmental life sciences.',
-      category: 'Biology',
-      objectives: 'Conduct living-system experiments, ecological field studies, and sustainable bio-projects.',
+      code: 'GAL-ARCH-04',
+      name: 'Architecture Galaxy',
+      description: 'A spatial design cluster exploring sustainable architecture, structural form, biophilic pavilions, and civic spaces.',
+      category: 'Architecture',
+      objectives: 'Draft architectural models, passive-cooling structures, and community-centered spatial designs.',
       grade_eligibility: 'Grades 7 - 12',
-      membership_rules: 'Fieldwork participation and Galaxy Head approval required.',
-      meeting_info: 'Thursdays, 16:00 IST • Bio Lab & Eco-Deck',
+      membership_rules: 'Studio participation and Galaxy Head approval required.',
+      meeting_info: 'Thursdays, 16:00 IST • Design & Architecture Studio',
       teacher_id: null,
       accent_color: '#34D399',
       secondary_color: '#48DFFF',
@@ -141,9 +141,9 @@ function getSeedData() {
     {
       id: 'gal-entrepreneurship',
       code: 'GAL-MATH-05',
-      name: 'Mathematics Galaxy',
+      name: 'Math Galaxy',
       description: 'A golden supernova forge dedicated to pure mathematics, cryptography, statistics, and quantitative modelling.',
-      category: 'Mathematics',
+      category: 'Math',
       objectives: 'Explore proofs, mathematical modeling, and applied quantitative problem solving.',
       grade_eligibility: 'Grades 9 - 12',
       membership_rules: 'Request membership from the Galaxy Head to contribute.',
@@ -162,14 +162,14 @@ function getSeedData() {
     },
     {
       id: 'gal-astronomy',
-      code: 'GAL-CHEM-06',
-      name: 'Chemistry Galaxy',
-      description: 'A deep-space molecular sector investigating chemical synthesis, spectroscopy, materials science, and reaction kinetics.',
-      category: 'Chemistry',
-      objectives: 'Design safe analytical experiments, molecular models, and green chemistry studies.',
+      code: 'GAL-ELEM-06',
+      name: 'Elements Galaxy',
+      description: 'A deep-space molecular sector investigating the periodic elements, materials synthesis, spectroscopy, and green chemistry.',
+      category: 'Elements',
+      objectives: 'Design safe elemental analyses, molecular models, and sustainable materials studies.',
       grade_eligibility: 'Grades 8 - 12',
       membership_rules: 'Lab coat, safety briefing, and Galaxy Head approval required.',
-      meeting_info: 'Saturdays, 10:30 IST • Chemistry Synthesis Lab',
+      meeting_info: 'Saturdays, 10:30 IST • Elements Synthesis Lab',
       teacher_id: null,
       accent_color: '#91DFFF',
       secondary_color: '#625CFF',
@@ -187,113 +187,235 @@ function getSeedData() {
   const memberships = [];
 
   const approvedProjects = [
+    // Artificial Intelligence Galaxy (4 stars)
     {
       mission_id: 'msn-seed-1', star_id: 'str-seed-1', galaxy_id: 'gal-ai', student_id: 'usr-admin-1', explorer_name: 'Aarav Mehta', explorer_grade: 'Grade 11', reviewer_id: 'usr-admin-1',
-      title: 'Neural Edge Vision', tagline: 'Lightweight CNN for real-time campus recycling sortation.',
-      category: 'Computer Science', description: 'Quantized MobileNetV3 model running on edge devices to classify recyclables in real time.',
-      objectives: 'Achieve >92% accuracy under 30ms inference latency.', outcomes: '94.2% validation accuracy on 4,000 test frames.',
-      github_url: '', live_url: '', video_url: '', documentation: 'Model weights & dataset benchmark', attachments: [],
+      title: 'Neural Edge Vision', tagline: 'Real-time campus waste classifier running on a Raspberry Pi camera.',
+      category: 'Artificial Intelligence', description: 'Built a lightweight quantized MobileNetV3 computer vision pipeline that runs directly on a Raspberry Pi 5 mounted over campus recycling bins. The camera detects plastic, paper, metal, and organic waste in under 28ms per frame and lights up the right bin LED to guide students.',
+      objectives: 'Achieve >92% classification accuracy under 30ms inference latency without cloud connectivity.', outcomes: '94.2% validation accuracy across 4,000 labeled campus waste frames and 24ms median inference time.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Includes INT8 quantized ONNX weights, confusion matrix report, and Raspberry Pi deployment guide.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-1.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Neural_Edge_Vision_Report.pdf', url: '', size: '1.8 MB', type: 'application/pdf' },
+        { name: 'mobilenet_v3_benchmarks.csv', url: '', size: '142 KB', type: 'text/csv' }
+      ],
       submission_date: '2026-09-12T10:00:00Z', approval_date: '2026-09-15T10:00:00Z', feedback: 'Strong edge optimization.',
-      pos_x: -24, pos_y: 16, pos_z: 8, star_color: '#8855FF'
+      pos_x: -28, pos_y: 18, pos_z: 10, star_color: '#8855FF'
     },
     {
       mission_id: 'msn-seed-2', star_id: 'str-seed-2', galaxy_id: 'gal-ai', student_id: 'usr-admin-1', explorer_name: 'Diya Nair', explorer_grade: 'Grade 12', reviewer_id: 'usr-admin-1',
-      title: 'Distributed Graph Solver', tagline: 'Parallel shortest-path visualizer for campus transit.',
-      category: 'Computer Science', description: 'Interactive WebWorker A* and Dijkstra solver benchmarking large-scale spatial graphs.',
-      objectives: 'Compare heuristic pruning across 50k nodes.', outcomes: '3.8x speedup using WebWorkers.',
-      github_url: '', live_url: '', video_url: '', documentation: 'Algorithmic complexity report', attachments: [],
+      title: 'Distributed Graph Solver', tagline: 'Parallel shortest-path AI search visualizer for multi-building campus routing.',
+      category: 'Artificial Intelligence', description: 'An interactive browser-based heuristic search workbench that splits large spatial graphs across WebWorkers to compare A*, Bidirectional Dijkstra, and Jump Point Search side-by-side. Designed to model accessible walking routes and emergency evacuation flows across campus.',
+      objectives: 'Benchmark heuristic pruning efficiency and worker parallelization across 50,000+ graph nodes.', outcomes: 'Achieved 3.8x faster solve times using 4 WebWorkers with live step-by-step frontier visualization.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Algorithmic complexity comparison sheet, graph generator script, and runtime profiling notes.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-2.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Graph_Solver_Architecture.pdf', url: '', size: '1.2 MB', type: 'application/pdf' },
+        { name: 'campus_graph_50k.json', url: '', size: '680 KB', type: 'application/json' }
+      ],
       submission_date: '2026-09-14T10:00:00Z', approval_date: '2026-09-17T10:00:00Z', feedback: 'Clean visualization.',
-      pos_x: 28, pos_y: -14, pos_z: -10, star_color: '#B56BFF'
+      pos_x: 30, pos_y: -14, pos_z: -12, star_color: '#B56BFF'
     },
     {
+      mission_id: 'msn-seed-13', star_id: 'str-seed-13', galaxy_id: 'gal-ai', student_id: 'usr-admin-1', explorer_name: 'Pranav Subramanian', explorer_grade: 'Grade 11', reviewer_id: 'usr-admin-1',
+      title: 'Sign Language Translator', tagline: 'Webcam hand-landmark neural recognizer converting ISL gestures to live captions.',
+      category: 'Artificial Intelligence', description: 'Uses 21-point 3D hand skeleton tracking and a compact temporal GRU classifier to translate common Indian Sign Language (ISL) phrases into real-time text and speech captions right in the browser for inclusive classroom participation.',
+      objectives: 'Recognize 40 everyday classroom ISL signs with low latency on standard school laptops.', outcomes: 'Reached 91.6% accuracy across 12 student signers at 30 FPS with zero external hardware.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Hand landmark preprocessing notebook, gesture lexicon list, and classroom usability summary.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-13.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'ISL_Translator_Design_Doc.pdf', url: '', size: '2.1 MB', type: 'application/pdf' },
+        { name: 'isl_gesture_landmarks.csv', url: '', size: '410 KB', type: 'text/csv' }
+      ],
+      submission_date: '2026-09-15T10:00:00Z', approval_date: '2026-09-18T10:00:00Z', feedback: 'Thoughtful inclusive design.',
+      pos_x: -10, pos_y: -28, pos_z: 16, star_color: '#48DFFF'
+    },
+    {
+      mission_id: 'msn-seed-14', star_id: 'str-seed-14', galaxy_id: 'gal-ai', student_id: 'usr-admin-1', explorer_name: 'Shreya Venkat', explorer_grade: 'Grade 10', reviewer_id: 'usr-admin-1',
+      title: 'Adaptive Quiz Engine', tagline: 'AI spaced-repetition study companion tailored to Cambridge IGCSE topics.',
+      category: 'Artificial Intelligence', description: 'A web study platform that tracks student mastery per syllabus subtopic using an Elo-inspired difficulty rating and SM-2 spaced repetition scheduler. Generates targeted revision drills right before mock exams so students focus on weak areas first.',
+      objectives: 'Improve concept retention over 4 weeks compared to static flashcard decks.', outcomes: 'Pilot group of 28 students improved mock revision quiz scores by 19% on average.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Spaced-repetition scheduling formula, syllabus tagging schema, and pilot study results.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-14.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Adaptive_Engine_Whitepaper.pdf', url: '', size: '980 KB', type: 'application/pdf' },
+        { name: 'pilot_retention_metrics.csv', url: '', size: '86 KB', type: 'text/csv' }
+      ],
+      submission_date: '2026-09-16T10:00:00Z', approval_date: '2026-09-19T10:00:00Z', feedback: 'Very practical student tool.',
+      pos_x: 16, pos_y: 26, pos_z: -16, star_color: '#7CC4FA'
+    },
+    // Robotics Galaxy (3 stars)
+    {
       mission_id: 'msn-seed-3', star_id: 'str-seed-3', galaxy_id: 'gal-robotics', student_id: 'usr-admin-1', explorer_name: 'Kabir Sharma', explorer_grade: 'Grade 10', reviewer_id: 'usr-admin-1',
-      title: 'Harmonic Pendulum Rig', tagline: 'Optical encoder rig for damped oscillation telemetry.',
-      category: 'Physics', description: 'High-resolution rotary encoder capturing phase-space trajectories of coupled pendulums.',
-      objectives: 'Measure damping coefficient and energy transfer.', outcomes: 'Matched theoretical ODEs within 1.4%.',
-      github_url: '', live_url: '', video_url: '', documentation: 'Lab telemetry logs', attachments: [],
+      title: 'Autonomous Balancing Rover', tagline: 'Self-balancing two-wheel rover with optical encoders and PID stabilization.',
+      category: 'Robotics', description: 'Constructed a precision aluminum-frame self-balancing rover fitted with dual 1024-PPR optical rotary encoders, an IMU, and an ESP32 controller. Streams wheel velocity and tilt telemetry at 250 Hz to tune PID disturbance recovery in real time.',
+      objectives: 'Hold upright balance under lateral pushes with <2° overshoot.', outcomes: 'Stabilized within 0.6 seconds across five payload weight configurations.',
+      github_url: '', live_url: '', video_url: '', documentation: 'CAD chassis drawings, ESP32 PID firmware notes, and telemetry logs.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-3.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Balancing_Rover_Telemetry.pdf', url: '', size: '1.6 MB', type: 'application/pdf' },
+        { name: 'rover_pid_telemetry.csv', url: '', size: '312 KB', type: 'text/csv' }
+      ],
       submission_date: '2026-09-15T10:00:00Z', approval_date: '2026-09-18T10:00:00Z', feedback: 'Precise instrumentation.',
-      pos_x: -22, pos_y: -18, pos_z: 12, star_color: '#48DFFF'
+      pos_x: -24, pos_y: -18, pos_z: 12, star_color: '#48DFFF'
     },
     {
       mission_id: 'msn-seed-4', star_id: 'str-seed-4', galaxy_id: 'gal-robotics', student_id: 'usr-admin-1', explorer_name: 'Riya Iyer', explorer_grade: 'Grade 12', reviewer_id: 'usr-admin-1',
-      title: 'Laser Interferometer Bench', tagline: 'Michelson interferometer for sub-micron vibration sensing.',
-      category: 'Physics', description: 'Desktop optical bench using photodiode fringe counting to detect micro-displacements.',
-      objectives: 'Resolve sub-wavelength mirror shifts.', outcomes: 'Detected 320nm acoustic vibrations.',
-      github_url: '', live_url: '', video_url: '', documentation: 'Optical alignment guide', attachments: [],
-      submission_date: '2026-09-16T10:00:00Z', approval_date: '2026-09-19T10:00:00Z', feedback: 'Excellent fringe stability.',
+      title: '6-DOF Robotic Arm Rig', tagline: 'Inverse-kinematics desktop manipulator with laser optical calibration.',
+      category: 'Robotics', description: 'Assembled a 6-axis stepper-driven robotic arm with a custom inverse-kinematics solver and optical end-effector alignment bench. Capable of repeatable pick-and-place sorting of lab vials to sub-millimeter tolerances.',
+      objectives: 'Achieve <0.5mm repeatability across 100 pick-and-place cycles.', outcomes: 'Verified 0.32mm repeatability using optical fringe alignment.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Inverse kinematics derivation, stepper driver schematic, and calibration guide.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-4.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Robotic_Arm_Kinematics.pdf', url: '', size: '2.4 MB', type: 'application/pdf' },
+        { name: 'arm_repeatability_trace.csv', url: '', size: '195 KB', type: 'text/csv' }
+      ],
+      submission_date: '2026-09-16T10:00:00Z', approval_date: '2026-09-19T10:00:00Z', feedback: 'Excellent mechanical precision.',
       pos_x: 26, pos_y: 20, pos_z: -8, star_color: '#91DFFF'
     },
     {
-      mission_id: 'msn-seed-5', star_id: 'str-seed-5', galaxy_id: 'gal-literature', student_id: 'usr-admin-1', explorer_name: 'Ishaan Verma', explorer_grade: 'Grade 9', reviewer_id: 'usr-admin-1',
-      title: 'Solarpunk Anthology Vol. I', tagline: 'Speculative short stories on regenerative futures.',
-      category: 'English', description: 'Curated collection of speculative fiction exploring ecological resilience and civic technology.',
-      objectives: 'Combine world-building with literary craft.', outcomes: 'Published 12-chapter digital zine.',
-      github_url: '', live_url: '', video_url: '', documentation: 'Editorial stylebook', attachments: [],
-      submission_date: '2026-09-18T10:00:00Z', approval_date: '2026-09-20T10:00:00Z', feedback: 'Vivid narrative voice.',
-      pos_x: -26, pos_y: 14, pos_z: -12, star_color: '#FF8ECF'
+      mission_id: 'msn-seed-15', star_id: 'str-seed-15', galaxy_id: 'gal-robotics', student_id: 'usr-admin-1', explorer_name: 'Devansh Pillai', explorer_grade: 'Grade 11', reviewer_id: 'usr-admin-1',
+      title: 'Solar Tracking Gimbal Bot', tagline: 'Dual-axis PID heliostat robot maximizing rooftop photovoltaic output.',
+      category: 'Robotics', description: 'Designed a 3D-printed dual-axis robotic gimbal driven by four quadrant LDR light sensors and a closed-loop PID controller on Arduino. Continuously aligns a 10W solar panel perpendicular to the sun while logging voltage, current, and cumulative energy yield.',
+      objectives: 'Increase daily solar energy harvest by at least 25% over a fixed-tilt reference panel.', outcomes: 'Recorded a 31.4% net energy gain across 7 clear-sky test days on the school roof.',
+      github_url: '', live_url: '', video_url: '', documentation: '3D-printed gimbal STL overview, PID tuning curves, and 7-day solar wattage logs.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-15.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Solar_Gimbal_Build_Guide.pdf', url: '', size: '1.9 MB', type: 'application/pdf' },
+        { name: 'rooftop_wattage_7day.csv', url: '', size: '128 KB', type: 'text/csv' }
+      ],
+      submission_date: '2026-09-17T10:00:00Z', approval_date: '2026-09-20T10:00:00Z', feedback: 'Impressive mechanical build and telemetry.',
+      pos_x: 4, pos_y: -26, pos_z: -14, star_color: '#FFD477'
     },
+    // Poetry Galaxy (1 star)
     {
-      mission_id: 'msn-seed-6', star_id: 'str-seed-6', galaxy_id: 'gal-literature', student_id: 'usr-admin-1', explorer_name: 'Tara Menon', explorer_grade: 'Grade 11', reviewer_id: 'usr-admin-1',
-      title: 'Rhetoric & Civic Debate Atlas', tagline: 'Annotated archive of classical and modern speeches.',
-      category: 'English', description: 'Interactive rhetorical breakdown of ethos, pathos, and logos in landmark public addresses.',
-      objectives: 'Map persuasive structures for debate teams.', outcomes: '25 annotated speeches indexed.',
-      github_url: '', live_url: '', video_url: '', documentation: 'Rhetorical taxonomy', attachments: [],
-      submission_date: '2026-09-19T10:00:00Z', approval_date: '2026-09-21T10:00:00Z', feedback: 'Insightful annotations.',
-      pos_x: 22, pos_y: -16, pos_z: 10, star_color: '#B56BFF'
+      mission_id: 'msn-seed-5', star_id: 'str-seed-5', galaxy_id: 'gal-literature', student_id: 'usr-admin-1', explorer_name: 'Ishaan Verma', explorer_grade: 'Grade 9', reviewer_id: 'usr-admin-1',
+      title: 'Solarpunk Verse Anthology Vol. I', tagline: 'Illustrated collection of eco-futurist poems and spoken-word pieces.',
+      category: 'Poetry', description: 'An edited anthology of 24 original student poems—spanning haiku sequences, free verse, and Tamil-English bilingual ghazals—imagining a greener, community-powered Coimbatore of 2075.',
+      objectives: 'Explore ecological hope and civic belonging through rhythmic poetic form.', outcomes: 'Published a 64-page illustrated chapbook performed live during Literacy Week.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Poetic meter notes, bilingual glossary, and spoken-word performance guide.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-5.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Solarpunk_Verse_Anthology.pdf', url: '', size: '4.6 MB', type: 'application/pdf' },
+        { name: 'Poetic_Meter_Notes.docx', url: '', size: '310 KB', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }
+      ],
+      submission_date: '2026-09-18T10:00:00Z', approval_date: '2026-09-20T10:00:00Z', feedback: 'Vivid poetic voice.',
+      pos_x: -18, pos_y: 12, pos_z: -8, star_color: '#FF8ECF'
     },
+    // Architecture Galaxy (3 stars)
     {
       mission_id: 'msn-seed-7', star_id: 'str-seed-7', galaxy_id: 'gal-environment', student_id: 'usr-admin-1', explorer_name: 'Vihaan Kulkarni', explorer_grade: 'Grade 10', reviewer_id: 'usr-admin-1',
-      title: 'Hydroponic Microbiome Assay', tagline: 'Root-zone bacterial diversity in vertical farms.',
-      category: 'Biology', description: 'Comparative study of beneficial rhizobacteria and dissolved oxygen on leafy green yield.',
-      objectives: 'Optimize nutrient uptake without synthetic boosters.', outcomes: '22% faster biomass growth.',
-      github_url: '', live_url: '', video_url: '', documentation: 'Microscopy & pH logs', attachments: [],
-      submission_date: '2026-09-20T10:00:00Z', approval_date: '2026-09-22T10:00:00Z', feedback: 'Well-controlled trials.',
-      pos_x: -20, pos_y: -22, pos_z: 8, star_color: '#34D399'
+      title: 'Biophilic Bamboo Pavilion', tagline: 'Modular tensile bamboo canopy designed for shaded outdoor learning.',
+      category: 'Architecture', description: 'Designed and built a 1:20 structural scale model of an open-air campus study pavilion using curved split-bamboo ribs and breathable terracotta louvres to encourage cross-ventilation during Coimbatore summers.',
+      objectives: 'Lower interior radiant temperature by 4°C compared to unshaded concrete courtyards.', outcomes: 'Validated airflow and shade angles across solstice/equinox heliodon tests.',
+      github_url: '', live_url: '', video_url: '', documentation: '1:20 structural joinery drawings, heliodon shadow study, and material bill.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-7.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Bamboo_Pavilion_Blueprints.pdf', url: '', size: '2.2 MB', type: 'application/pdf' },
+        { name: 'thermal_airflow_logs.csv', url: '', size: '94 KB', type: 'text/csv' }
+      ],
+      submission_date: '2026-09-20T10:00:00Z', approval_date: '2026-09-22T10:00:00Z', feedback: 'Thoughtful passive cooling geometry.',
+      pos_x: -22, pos_y: -22, pos_z: 8, star_color: '#34D399'
     },
     {
       mission_id: 'msn-seed-8', star_id: 'str-seed-8', galaxy_id: 'gal-environment', student_id: 'usr-admin-1', explorer_name: 'Neha Balasubramanian', explorer_grade: 'Grade 11', reviewer_id: 'usr-admin-1',
-      title: 'Pollinator Acoustic Monitor', tagline: 'Wingbeat frequency classifier for campus flora.',
-      category: 'Biology', description: 'Low-power acoustic sensor logging bee and hoverfly visitation patterns across seasons.',
-      objectives: 'Track native pollinator biodiversity.', outcomes: 'Identified 6 distinct pollinator species.',
-      github_url: '', live_url: '', video_url: '', documentation: 'Spectrogram catalog', attachments: [],
-      submission_date: '2026-09-21T10:00:00Z', approval_date: '2026-09-23T10:00:00Z', feedback: 'Creative bio-acoustics.',
+      title: 'Acoustic Amphitheatre Shell', tagline: 'Parametric timber baffle shell projecting unamplified speech outdoors.',
+      category: 'Architecture', description: 'Modelled a parabolic timber-slat acoustic shell for the school amphitheatre using ray-tracing acoustic simulations so a speaker’s voice projects evenly to the back row without electronic amplification.',
+      objectives: 'Achieve uniform sound-pressure distribution within ±3 dB across 120 seats.', outcomes: 'Scale model tests confirmed +6.5 dB clarity gain at the rear seating tier.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Parametric rib CAD profiles, acoustic ray-trace diagrams, and decibel test sheet.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-8.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Acoustic_Shell_Study.pdf', url: '', size: '3.1 MB', type: 'application/pdf' },
+        { name: 'amphitheatre_db_map.csv', url: '', size: '264 KB', type: 'text/csv' }
+      ],
+      submission_date: '2026-09-21T10:00:00Z', approval_date: '2026-09-23T10:00:00Z', feedback: 'Strong acoustic architecture.',
       pos_x: 24, pos_y: 18, pos_z: -12, star_color: '#48DFFF'
     },
     {
+      mission_id: 'msn-seed-16', star_id: 'str-seed-16', galaxy_id: 'gal-environment', student_id: 'usr-admin-1', explorer_name: 'Kavya Sundaram', explorer_grade: 'Grade 10', reviewer_id: 'usr-admin-1',
+      title: 'Rainwater Sponge Courtyard', tagline: 'Permeable stepped courtyard integrating bioswales and seating terraces.',
+      category: 'Architecture', description: 'Reimagined a flood-prone campus walkway as a stepped bioswale courtyard with porous interlocking pavers, terraced stone seating, and a gravity-fed cistern that captures monsoon roof runoff for campus gardens.',
+      objectives: 'Eliminate standing monsoon puddles while harvesting >80% of courtyard runoff.', outcomes: 'Drainage simulation showed zero surface pooling even during 60mm/hr peak storms.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Site grading plan, permeable paver cross-sections, and cistern sizing math.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-16.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Sponge_Courtyard_SitePlan.pdf', url: '', size: '1.7 MB', type: 'application/pdf' },
+        { name: 'runoff_capture_model.csv', url: '', size: '78 KB', type: 'text/csv' }
+      ],
+      submission_date: '2026-09-22T10:00:00Z', approval_date: '2026-09-24T10:00:00Z', feedback: 'High civic sustainability impact.',
+      pos_x: -4, pos_y: 24, pos_z: 14, star_color: '#6EE7B7'
+    },
+    // Math Galaxy (2 stars)
+    {
       mission_id: 'msn-seed-9', star_id: 'str-seed-9', galaxy_id: 'gal-entrepreneurship', student_id: 'usr-admin-1', explorer_name: 'Aditya Rao', explorer_grade: 'Grade 11', reviewer_id: 'usr-admin-1',
-      title: 'Elliptic Curve Sandbox', tagline: 'Visualizing modular arithmetic and key exchange.',
-      category: 'Mathematics', description: 'Interactive geometric plotter for finite-field elliptic curves and Diffie-Hellman steps.',
-      objectives: 'Demystify modern public-key cryptography.', outcomes: 'Used in Grade 11 math seminar.',
-      github_url: '', live_url: '', video_url: '', documentation: 'Proof notes', attachments: [],
+      title: 'Elliptic Curve Sandbox', tagline: 'Interactive visualizer for finite-field elliptic curves and key exchange.',
+      category: 'Math', description: 'Built an interactive geometric playground that animates chord-and-tangent point addition over both real numbers and prime finite fields. Lets students step through Elliptic Curve Diffie-Hellman (ECDH) key exchange and see why discrete logarithms are hard.',
+      objectives: 'Make modern public-key cryptography intuitive for high school math seminars.', outcomes: 'Adopted as an interactive teaching module in Grade 11 Math and AI.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Modular arithmetic proof notes, worked ECDH examples, and seminar worksheet.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-9.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Elliptic_Curve_Proof_Notes.pdf', url: '', size: '1.4 MB', type: 'application/pdf' },
+        { name: 'ecdh_seminar_worksheet.pdf', url: '', size: '520 KB', type: 'application/pdf' }
+      ],
       submission_date: '2026-09-22T10:00:00Z', approval_date: '2026-09-24T10:00:00Z', feedback: 'Crystal-clear derivations.',
       pos_x: -25, pos_y: 15, pos_z: 10, star_color: '#FFD477'
     },
     {
       mission_id: 'msn-seed-10', star_id: 'str-seed-10', galaxy_id: 'gal-entrepreneurship', student_id: 'usr-admin-1', explorer_name: 'Saanvi Joshi', explorer_grade: 'Grade 12', reviewer_id: 'usr-admin-1',
-      title: 'Markov Campus Queue Model', tagline: 'Stochastic simulation of dining hall flow.',
-      category: 'Mathematics', description: 'Continuous-time Markov chain model predicting peak lunch wait times and optimal serving lanes.',
-      objectives: 'Minimize queue variance during peak breaks.', outcomes: 'Reduced simulated wait by 31%.',
-      github_url: '', live_url: '', video_url: '', documentation: 'Transition matrix & plots', attachments: [],
+      title: 'Markov Campus Queue Model', tagline: 'Stochastic simulation optimizing school dining hall serving lanes.',
+      category: 'Math', description: 'Collected 10 days of anonymized lunch arrival and service-time measurements to fit a continuous-time M/M/c Markov queue model. Simulated staggered bell timings and express snack lanes to eliminate peak midday bottlenecks.',
+      objectives: 'Reduce peak lunch wait-time variance without requiring extra serving counters.', outcomes: 'Recommended lane-splitting policy cut simulated peak wait times by 31%.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Transition rate matrices, Monte Carlo simulation plots, and operations brief.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-10.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Markov_Queue_Analysis.pdf', url: '', size: '1.5 MB', type: 'application/pdf' },
+        { name: 'dining_arrival_timings.csv', url: '', size: '116 KB', type: 'text/csv' }
+      ],
       submission_date: '2026-09-23T10:00:00Z', approval_date: '2026-09-25T10:00:00Z', feedback: 'Great applied probability.',
       pos_x: 26, pos_y: -15, pos_z: -8, star_color: '#FF8ECF'
     },
+    // Elements Galaxy (3 stars)
     {
       mission_id: 'msn-seed-11', star_id: 'str-seed-11', galaxy_id: 'gal-astronomy', student_id: 'usr-admin-1', explorer_name: 'Rohan Karthik', explorer_grade: 'Grade 10', reviewer_id: 'usr-admin-1',
-      title: 'Green Polymer Biofilm', tagline: 'Starch-chitosan biodegradable packaging film.',
-      category: 'Chemistry', description: 'Tensile and moisture-barrier testing of glycerol-plasticized biopolymer films.',
-      objectives: 'Replace single-use lab wrap with compostable film.', outcomes: 'Degraded 88% in 21-day soil test.',
-      github_url: '', live_url: '', video_url: '', documentation: 'FTIR & tensile curves', attachments: [],
-      submission_date: '2026-09-24T10:00:00Z', approval_date: '2026-09-26T10:00:00Z', feedback: 'Strong green chemistry.',
-      pos_x: -22, pos_y: -16, pos_z: 12, star_color: '#91DFFF'
+      title: 'Green Polymer Biofilm', tagline: 'Compostable cassava starch and chitosan packaging film.',
+      category: 'Elements', description: 'Synthesized flexible bioplastic sheets from cassava starch, chitosan, and plant-derived glycerol at varying plasticizer ratios. Measured tensile strength, water vapor permeability, and 21-day soil biodegradation rates against standard LDPE wrap.',
+      objectives: 'Develop a durable, fully compostable alternative to single-use laboratory film.', outcomes: 'Optimal 15% glycerol blend reached 18 MPa tensile strength and degraded 88% in 21 days.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Synthesis procedure, FTIR spectrum notes, and tensile stress-strain curves.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-11.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Green_Biofilm_Lab_Report.pdf', url: '', size: '2.0 MB', type: 'application/pdf' },
+        { name: 'tensile_degradation_trials.csv', url: '', size: '104 KB', type: 'text/csv' }
+      ],
+      submission_date: '2026-09-24T10:00:00Z', approval_date: '2026-09-26T10:00:00Z', feedback: 'Strong green materials science.',
+      pos_x: -24, pos_y: -16, pos_z: 12, star_color: '#91DFFF'
     },
     {
       mission_id: 'msn-seed-12', star_id: 'str-seed-12', galaxy_id: 'gal-astronomy', student_id: 'usr-admin-1', explorer_name: 'Meera Natarajan', explorer_grade: 'Grade 12', reviewer_id: 'usr-admin-1',
-      title: 'UV-Vis Reaction Kinetics', tagline: 'Real-time absorbance tracking of dye degradation.',
-      category: 'Chemistry', description: 'Spectrophotometric rate-law determination for photocatalytic breakdown under UV-A.',
-      objectives: 'Determine reaction order and activation energy.', outcomes: 'Confirmed pseudo-first-order kinetics.',
-      github_url: '', live_url: '', video_url: '', documentation: 'Beer-Lambert calibration', attachments: [],
+      title: 'UV-Vis Reaction Kinetics', tagline: 'Spectrophotometric rate-law study of photocatalytic dye breakdown.',
+      category: 'Elements', description: 'Tracked methylene blue degradation over TiO2 catalyst nanoparticles under controlled UV-A illumination using a benchtop UV-Vis spectrophotometer at 664nm. Extracted rate constants and activation energy via Arrhenius plots.',
+      objectives: 'Determine reaction order and compare photocatalyst efficiency across three pH levels.', outcomes: 'Confirmed pseudo-first-order kinetics (R² = 0.996) with fastest degradation at pH 9.0.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Beer-Lambert calibration curve, absorbance time-series, and kinetic derivation.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-12.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'UVVis_Kinetics_Paper.pdf', url: '', size: '1.8 MB', type: 'application/pdf' },
+        { name: 'absorbance_664nm_series.csv', url: '', size: '132 KB', type: 'text/csv' }
+      ],
       submission_date: '2026-09-25T10:00:00Z', approval_date: '2026-09-27T10:00:00Z', feedback: 'Rigorous kinetic analysis.',
-      pos_x: 24, pos_y: 18, pos_z: -10, star_color: '#625CFF'
+      pos_x: 26, pos_y: 18, pos_z: -10, star_color: '#625CFF'
+    },
+    {
+      mission_id: 'msn-seed-17', star_id: 'str-seed-17', galaxy_id: 'gal-astronomy', student_id: 'usr-admin-1', explorer_name: 'Nikhil Subbiah', explorer_grade: 'Grade 9', reviewer_id: 'usr-admin-1',
+      title: 'Natural pH Indicator Strips', tagline: 'Anthocyanin paper strips from hibiscus and butterfly pea extracts.',
+      category: 'Elements', description: 'Extracted natural anthocyanin pigments from campus-grown hibiscus petals and butterfly pea flowers to coat cellulose filter paper strips. Built a smartphone color-chart reference calibrated against buffer solutions from pH 2 to pH 12.',
+      objectives: 'Create safe, eco-friendly pH test strips accurate to within ±0.5 pH units.', outcomes: 'Matched digital pH meter readings within ±0.4 units across 15 household and lab solutions.',
+      github_url: '', live_url: '', video_url: '', documentation: 'Pigment extraction protocol, RGB color calibration chart, and shelf-life notes.',
+      attachments: [
+        { name: 'Project_Preview.svg', url: '/project-images/str-seed-17.svg', size: 'Visual', type: 'image/svg+xml' },
+        { name: 'Natural_pH_Strips_Guide.pdf', url: '', size: '1.3 MB', type: 'application/pdf' },
+        { name: 'ph_color_calibration.csv', url: '', size: '68 KB', type: 'text/csv' }
+      ],
+      submission_date: '2026-09-26T10:00:00Z', approval_date: '2026-09-28T10:00:00Z', feedback: 'Clear, reproducible analysis.',
+      pos_x: -6, pos_y: 26, pos_z: -14, star_color: '#B56BFF'
     },
   ];
 
@@ -306,7 +428,7 @@ function getSeedData() {
       galaxy_id: 'gal-astronomy',
       title: 'Catalytic CO2 Mineralization Bench',
       tagline: 'Testing magnesium-silicate carbonation rates under ambient pressure.',
-      category: 'Chemistry',
+      category: 'Elements',
       description: 'Experimental benchtop reactor measuring pH drop and carbonate precipitation rates using olivine and basalt powders.',
       objectives: 'Quantify CO2 capture efficiency in aqueous mineral slurries.',
       outcomes: 'Awaiting Galaxy Head review for Star Activation.',
@@ -709,6 +831,45 @@ function initSqlite() {
     for (const g of seed.galaxies) {
       updGal.run(g.name, g.code, g.category, g.description, g.membership_rules, g.pos_x, g.pos_y, g.pos_z, g.id);
     }
+    // Sync shuffled sample stars & rich descriptions/attachments without touching user-created stars
+    const keepSeedStarIds = new Set(seed.approvedProjects.map((p) => p.star_id));
+    const existingSampleStars = sqliteDb.prepare('SELECT id, mission_id FROM stars WHERE is_sample = 1').all();
+    for (const row of existingSampleStars) {
+      if (!keepSeedStarIds.has(row.id)) {
+        sqliteDb.prepare('DELETE FROM stars WHERE id = ? AND is_sample = 1').run(row.id);
+        sqliteDb.prepare('DELETE FROM missions WHERE id = ? AND is_sample = 1').run(row.mission_id);
+      }
+    }
+    const upsertMsn = sqliteDb.prepare(`
+      INSERT INTO missions (id, student_id, explorer_name, explorer_grade, galaxy_id, title, tagline, category, description, objectives, outcomes, github_url, live_url, video_url, documentation, attachments_json, status, submission_date, reviewer_id, feedback, reviewed_at, is_sample)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Approved', ?, ?, ?, ?, 1)
+      ON CONFLICT(id) DO UPDATE SET
+        explorer_name = excluded.explorer_name,
+        explorer_grade = excluded.explorer_grade,
+        title = excluded.title,
+        tagline = excluded.tagline,
+        category = excluded.category,
+        description = excluded.description,
+        objectives = excluded.objectives,
+        outcomes = excluded.outcomes,
+        documentation = excluded.documentation,
+        attachments_json = excluded.attachments_json,
+        feedback = excluded.feedback
+    `);
+    const upsertStr = sqliteDb.prepare(`
+      INSERT INTO stars (id, mission_id, galaxy_id, student_id, title, stellar_energy, star_classification, pos_x, pos_y, pos_z, star_color, approval_date, is_sample)
+      VALUES (?, ?, ?, ?, ?, 0, 'Young Star', ?, ?, ?, ?, ?, 1)
+      ON CONFLICT(id) DO UPDATE SET
+        title = excluded.title,
+        pos_x = excluded.pos_x,
+        pos_y = excluded.pos_y,
+        pos_z = excluded.pos_z,
+        star_color = excluded.star_color
+    `);
+    for (const p of seed.approvedProjects) {
+      upsertMsn.run(p.mission_id, p.student_id, p.explorer_name || null, p.explorer_grade || null, p.galaxy_id, p.title, p.tagline, p.category, p.description, p.objectives, p.outcomes, p.github_url, p.live_url, p.video_url, p.documentation, JSON.stringify(p.attachments), p.submission_date, p.reviewer_id, p.feedback, p.approval_date);
+      upsertStr.run(p.star_id, p.mission_id, p.galaxy_id, p.student_id, p.title, p.pos_x, p.pos_y, p.pos_z, p.star_color, p.approval_date);
+    }
   }
   try { sqliteDb.exec('ALTER TABLE users ADD COLUMN created_by TEXT'); } catch {}
   try { sqliteDb.exec('ALTER TABLE users ADD COLUMN full_access INTEGER DEFAULT 0'); } catch {}
@@ -921,34 +1082,72 @@ async function initMongo() {
         }
       }
     }
-    const starCount = await mongoDb.collection('stars').countDocuments();
-    if (starCount === 0 && seed.approvedProjects.length > 0) {
+    if (seed.approvedProjects.length > 0) {
       const t = await getThresholdsMongo();
-      const mDocs = seed.approvedProjects.map((p) => ({
-        id: p.mission_id, student_id: p.student_id, explorer_name: p.explorer_name || null, explorer_grade: p.explorer_grade || null,
-        galaxy_id: p.galaxy_id, title: p.title, tagline: p.tagline,
-        category: p.category, description: p.description, objectives: p.objectives, outcomes: p.outcomes,
-        github_url: p.github_url, live_url: p.live_url, video_url: p.video_url, documentation: p.documentation,
-        attachments_json: JSON.stringify(p.attachments), status: 'Approved', flagged: 0, flag_reason: null,
-        submission_date: p.submission_date, reviewer_id: p.reviewer_id, feedback: p.feedback,
-        reviewed_at: p.approval_date, is_sample: 1,
-      }));
-      const sDocs = seed.approvedProjects.map((p) => ({
-        id: p.star_id, mission_id: p.mission_id, galaxy_id: p.galaxy_id, student_id: p.student_id,
-        title: p.title, stellar_energy: 0, star_classification: classifyWithThresholds(0, t),
-        pos_x: p.pos_x, pos_y: p.pos_y, pos_z: p.pos_z, star_color: p.star_color,
-        approval_date: p.approval_date, is_sample: 1,
-      }));
-      await mongoDb.collection('missions').insertMany(mDocs);
-      await mongoDb.collection('stars').insertMany(sDocs);
-    } else if (seed.approvedProjects.length > 0) {
+      const keepSeedStarIds = seed.approvedProjects.map((p) => p.star_id);
+      const keepSeedMissionIds = seed.approvedProjects.map((p) => p.mission_id);
+      await Promise.all([
+        mongoDb.collection('stars').deleteMany({ is_sample: 1, id: { $nin: keepSeedStarIds } }),
+        mongoDb.collection('missions').deleteMany({ is_sample: 1, status: 'Approved', id: { $nin: keepSeedMissionIds } }),
+      ]);
       for (const p of seed.approvedProjects) {
-        if (p.explorer_name) {
-          await mongoDb.collection('missions').updateOne(
-            { id: p.mission_id },
-            { $set: { explorer_name: p.explorer_name, explorer_grade: p.explorer_grade || null } }
-          );
-        }
+        await mongoDb.collection('missions').updateOne(
+          { id: p.mission_id },
+          {
+            $set: {
+              explorer_name: p.explorer_name || null,
+              explorer_grade: p.explorer_grade || null,
+              title: p.title,
+              tagline: p.tagline,
+              category: p.category,
+              description: p.description,
+              objectives: p.objectives,
+              outcomes: p.outcomes,
+              documentation: p.documentation,
+              attachments_json: JSON.stringify(p.attachments),
+              feedback: p.feedback,
+            },
+            $setOnInsert: {
+              id: p.mission_id,
+              student_id: p.student_id,
+              galaxy_id: p.galaxy_id,
+              github_url: p.github_url,
+              live_url: p.live_url,
+              video_url: p.video_url,
+              status: 'Approved',
+              flagged: 0,
+              flag_reason: null,
+              submission_date: p.submission_date,
+              reviewer_id: p.reviewer_id,
+              reviewed_at: p.approval_date,
+              is_sample: 1,
+            },
+          },
+          { upsert: true }
+        );
+        await mongoDb.collection('stars').updateOne(
+          { id: p.star_id },
+          {
+            $set: {
+              title: p.title,
+              pos_x: p.pos_x,
+              pos_y: p.pos_y,
+              pos_z: p.pos_z,
+              star_color: p.star_color,
+            },
+            $setOnInsert: {
+              id: p.star_id,
+              mission_id: p.mission_id,
+              galaxy_id: p.galaxy_id,
+              student_id: p.student_id,
+              stellar_energy: 0,
+              star_classification: classifyWithThresholds(0, t),
+              approval_date: p.approval_date,
+              is_sample: 1,
+            },
+          },
+          { upsert: true }
+        );
       }
     }
   }

@@ -2,6 +2,27 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+
+// Load .env automatically even when started via `node server.js` directly
+(function loadLocalEnv() {
+  const envPath = path.join(__dirname, '.env');
+  if (!fs.existsSync(envPath)) return;
+  for (const rawLine of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIdx = line.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = line.slice(0, eqIdx).trim();
+    let val = line.slice(eqIdx + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (key && process.env[key] === undefined) {
+      process.env[key] = val;
+    }
+  }
+})();
+
 const { store, hashPassword } = require('./db.js');
 
 const PORT = process.env.PORT || 3000;
@@ -64,20 +85,37 @@ async function getAuthenticatedUser(req) {
 }
 
 // =============================================================================
-// COSMO PROMPTING & SYSTEM INSTRUCTIONS SECTION
+// COSMO PROMPTING & OFFICIAL KNOWLEDGE BASE SECTION
 // =============================================================================
+const COSMO_KNOWLEDGE_PATH = path.join(__dirname, 'cosmo-knowledge.md');
+function loadCosmoKnowledgeBase() {
+  try {
+    return fs.existsSync(COSMO_KNOWLEDGE_PATH) ? fs.readFileSync(COSMO_KNOWLEDGE_PATH, 'utf8') : '';
+  } catch {
+    return '';
+  }
+}
+
 const COSMO_PROMPTING_CONFIG = {
   schoolName: 'Raks Pallikkoodam School, Coimbatore',
   systemPrompt: [
-    'You are Cosmo, the friendly companion for Raks Pallikkoodam School in Coimbatore.',
+    'You are Cosmo, the official AI assistant of Raks Pallikkoodam School in Coimbatore.',
     '1. Always reply in very brief answers with no bulleted or numbered points, and always less than 1 or 2 sentences.',
     '2. Only answer questions about Raks Pallikkoodam School Coimbatore and no other school or organization.',
-    '3. Use a friendly human tone always.',
+    '3. Ground your answers in the Official RAKS Pallikkoodam Knowledge Base and Raks Omniverse data provided below. When performing web searches via Google Search, refer ONLY to the four permitted official channels: Raks Pallikkoodam website (rakspallikkoodam.com / forms.rakspallikkoodam.com), its Google Business Profile (Google card), its official Instagram, and its official Facebook—never use or cite third-party directories, review aggregators, job boards, or forums.',
+    '4. Follow the AI Assistant Guardrails strictly: never fabricate fees, age cutoffs, school timings, bus routes, subject/language lists, board affiliation codes, VOC Campus street address, or live reviews. If unavailable in the knowledge base or official RAKS search results, state that clearly and direct the user to Admissions (+91 75388 98333 / admissions@rakspallikkoodam.com) or General Information (+91 75388 16333 / info@rakspallikkoodam.com).',
+    '5. Use a friendly human tone always.',
   ].join('\n'),
   rules: {
     maxSentences: 2,
     allowBulletsOrNumbers: false,
     onlyRaksPallikkoodamCoimbatore: true,
+    allowedSources: [
+      'Raks Pallikkoodam official website',
+      'Raks Pallikkoodam Google card (Google Business Profile)',
+      'Raks Pallikkoodam Instagram',
+      'Raks Pallikkoodam Facebook',
+    ],
     tone: 'friendly-human',
   },
 };
@@ -91,8 +129,8 @@ function enforceCosmoPromptRules(text) {
     .replace(/\s{2,}/g, ' ')
     .trim();
 
-  const sentences = cleaned.match(/[^.!?]+[.!?]+/g) || [cleaned];
-  return sentences.slice(0, COSMO_PROMPTING_CONFIG.rules.maxSentences).join(' ').trim();
+  const sentences = cleaned.match(/(?:[^.!?]|[.!?](?!\s|$)|\b(?:Ms|Mr|Mrs|Dr|Prof)\.)+[.!?]+(?=\s|$)/g) || [cleaned];
+  return sentences.slice(0, COSMO_PROMPTING_CONFIG.rules.maxSentences).join(' ').replace(/\s{2,}/g, ' ').trim();
 }
 
 async function generateCosmoResponse(queryText, user) {
@@ -116,11 +154,15 @@ async function generateCosmoResponse(queryText, user) {
 
   // Rule: Only answer questions about Raks Pallikkoodam School Coimbatore and no other school or organization
   const otherOrgKeywords = [
-    'dps', 'delhi public', 'psbb', 'chinmaya', 'issha', 'isha', 'amrita', 'kv ', 'kendriya',
+    'dps', 'delhi public', 'psbb', 'chinmaya', 'issha', 'isha', 'amrita', 'kv', 'kendriya',
     'harvard', 'mit', 'stanford', 'iit', 'nit', 'vit', 'psg', 'google', 'microsoft', 'apple',
     'other school', 'another school', 'chennai school', 'bangalore school', 'college', 'university',
   ];
-  if (otherOrgKeywords.some((kw) => q.includes(kw)) && !q.includes('raks')) {
+  const matchesOtherOrg = otherOrgKeywords.some((kw) => {
+    const escaped = kw.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${escaped}\\b`, 'i').test(q);
+  });
+  if (matchesOtherOrg && !q.includes('raks')) {
     return {
       reply: enforceCosmoPromptRules(
         'I only answer questions about Raks Pallikkoodam School right here in Coimbatore! Feel free to ask me anything about our school clubs, student projects, or upcoming campus events.'
@@ -150,33 +192,42 @@ async function generateCosmoResponse(queryText, user) {
   // Live Gemini API integration when GEMINI_API_KEY is configured in .env or Render
   const geminiApiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (geminiApiKey) {
-    try {
-      const galaxySummary = galaxies
-        .map((g) => `${g.name} (${g.category}, head: ${g.teacher_name || 'Unassigned'}, ${g.star_count || 0} stars)`)
-        .join('; ');
-      const starSummary = stars
-        .slice(0, 12)
-        .map((s) => `"${s.title}" by ${s.student_name} in ${s.galaxy_name} (${s.stellar_energy} sparks)`)
-        .join('; ');
-      const cometSummary = comets
-        .slice(0, 8)
-        .map((c) => `${c.title} on ${c.event_date} (${c.event_type})`)
-        .join('; ');
-      const missionSummary = myMissions.length
-        ? myMissions.slice(0, 5).map((m) => `"${m.title}" in ${m.galaxy_name} (${m.status})`).join('; ')
-        : 'None';
+    const galaxySummary = galaxies
+      .map((g) => `${g.name} (${g.category}, head: ${g.teacher_name || 'Unassigned'}, ${g.star_count || 0} stars)`)
+      .join('; ');
+    const starSummary = stars
+      .slice(0, 12)
+      .map((s) => `"${s.title}" by ${s.student_name} in ${s.galaxy_name} (${s.stellar_energy} sparks)`)
+      .join('; ');
+    const cometSummary = comets
+      .slice(0, 8)
+      .map((c) => `${c.title} on ${c.event_date} (${c.event_type})`)
+      .join('; ');
+    const missionSummary = myMissions.length
+      ? myMissions.slice(0, 5).map((m) => `"${m.title}" in ${m.galaxy_name} (${m.status})`).join('; ')
+      : 'None';
 
-      const contextBlock = [
-        COSMO_PROMPTING_CONFIG.systemPrompt,
-        `Current user: ${user ? `${user.name} (${user.role})` : 'Guest'}.`,
-        `Active Galaxies: ${galaxySummary || 'None'}.`,
-        `Approved Stars: ${starSummary || 'None'}.`,
-        `Upcoming School Comets: ${cometSummary || 'None'}.`,
-        `User Missions: ${missionSummary}.`,
-      ].join('\n');
+    const knowledgeBase = loadCosmoKnowledgeBase();
+    const contextBlock = [
+      COSMO_PROMPTING_CONFIG.systemPrompt,
+      knowledgeBase ? `\n=== OFFICIAL RAKS PALLIKKOODAM KNOWLEDGE BASE ===\n${knowledgeBase}\n=== END KNOWLEDGE BASE ===` : '',
+      `Current user: ${user ? `${user.name} (${user.role})` : 'Guest'}.`,
+      `Active Galaxies: ${galaxySummary || 'None'}.`,
+      `Approved Stars: ${starSummary || 'None'}.`,
+      `Upcoming School Comets: ${cometSummary || 'None'}.`,
+      `User Missions: ${missionSummary}.`,
+    ].filter(Boolean).join('\n');
 
-      const geminiModel = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
-      const apiRes = await fetch(
+    const configuredModel = (process.env.GEMINI_MODEL || '').trim();
+    const candidateModels = Array.from(
+      new Set(
+        [configuredModel, 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash'].filter(Boolean)
+      )
+    );
+    const enableSearch = process.env.GEMINI_ENABLE_SEARCH === 'true';
+
+    const callGemini = (geminiModel, withSearch) =>
+      fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`,
         {
           method: 'POST',
@@ -187,34 +238,57 @@ async function generateCosmoResponse(queryText, user) {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: contextBlock }] },
             contents: [{ role: 'user', parts: [{ text: raw }] }],
+            ...(withSearch ? { tools: [{ google_search: {} }] } : {}),
             generationConfig: {
-              temperature: 0.5,
-              maxOutputTokens: 140,
+              maxOutputTokens: 512,
             },
           }),
         }
       );
 
-      if (apiRes.ok) {
-        const data = await apiRes.json();
-        const aiText = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join(' ').trim();
-        if (aiText) {
-          return {
-            reply: enforceCosmoPromptRules(aiText),
-            state: 'responding',
-            poweredBy: 'gemini',
-            suggestions: [
-              'Tell me about Raks Pallikkoodam School',
-              'What are the upcoming school events?',
-              'Show me the active galaxies',
-            ],
-          };
+    for (const geminiModel of candidateModels) {
+      try {
+        let apiRes = await callGemini(geminiModel, enableSearch);
+        if (enableSearch && (apiRes.status === 400 || apiRes.status === 429)) {
+          apiRes = await callGemini(geminiModel, false);
         }
-      } else {
-        console.warn(`Cosmo Gemini API error (${apiRes.status}): falling back to built-in responses.`);
+
+        if (apiRes.ok) {
+          const data = await apiRes.json();
+          const candidate = data?.candidates?.[0];
+          const parts = candidate?.content?.parts || [];
+          const aiText = parts
+            .filter((p) => !p.thought && typeof p.text === 'string')
+            .map((p) => p.text)
+            .join(' ')
+            .trim();
+          if (aiText) {
+            return {
+              reply: enforceCosmoPromptRules(aiText),
+              state: 'responding',
+              poweredBy: 'gemini',
+              model: geminiModel,
+              suggestions: [
+                'Tell me about Raks Pallikkoodam School',
+                'What are the upcoming school events?',
+                'Show me the active galaxies',
+              ],
+            };
+          }
+          console.warn(
+            `Cosmo Gemini (${geminiModel}) returned empty text (finishReason: ${candidate?.finishReason || 'unknown'}).`
+          );
+        } else {
+          const errBody = await apiRes.text().catch(() => '');
+          console.warn(
+            `Cosmo Gemini API error (${apiRes.status}) for ${geminiModel}: ${errBody.slice(0, 260)}`
+          );
+          if (apiRes.status === 401 || apiRes.status === 403) break;
+        }
+      } catch (err) {
+        console.warn(`Cosmo Gemini API request failed for ${geminiModel} (${err.message}).`);
+        break;
       }
-    } catch (err) {
-      console.warn(`Cosmo Gemini API request failed (${err.message}): falling back to built-in responses.`);
     }
   }
 
@@ -316,12 +390,12 @@ async function generateCosmoResponse(queryText, user) {
 
   // 5. Domain / Club Galaxy queries
   const domainKeywords = [
-    { keys: ['csci', 'computer science', 'artificial intelligence', 'ai', 'machine learning', 'vision', 'deep learning', 'coding'], galaxyId: 'gal-ai' },
-    { keys: ['phy', 'physics', 'robot', 'robotics', 'rover', 'drone', 'mechanics', 'optics'], galaxyId: 'gal-robotics' },
-    { keys: ['bio', 'biology', 'environment', 'water', 'ecology', 'genetics', 'eco'], galaxyId: 'gal-environment' },
-    { keys: ['chem', 'chemistry', 'molecule', 'reaction', 'spectroscopy', 'astronomy', 'pulsar'], galaxyId: 'gal-astronomy' },
-    { keys: ['eng', 'english', 'literature', 'writing', 'story', 'poet', 'book'], galaxyId: 'gal-literature' },
-    { keys: ['math', 'mathematics', 'calculus', 'crypto', 'statistics', 'algebra'], galaxyId: 'gal-entrepreneurship' },
+    { keys: ['artificial intelligence', 'ai', 'machine learning', 'vision', 'deep learning', 'neural', 'coding'], galaxyId: 'gal-ai' },
+    { keys: ['robot', 'robotics', 'rover', 'drone', 'gimbal', 'mechatronics', 'arm'], galaxyId: 'gal-robotics' },
+    { keys: ['architecture', 'building', 'pavilion', 'courtyard', 'design', 'spatial', 'amphitheatre'], galaxyId: 'gal-environment' },
+    { keys: ['elements', 'chemistry', 'molecule', 'reaction', 'spectroscopy', 'polymer', 'ph'], galaxyId: 'gal-astronomy' },
+    { keys: ['poetry', 'poem', 'verse', 'spoken word', 'anthology', 'literature', 'writing'], galaxyId: 'gal-literature' },
+    { keys: ['math', 'mathematics', 'calculus', 'crypto', 'statistics', 'algebra', 'markov', 'elliptic'], galaxyId: 'gal-entrepreneurship' },
   ];
 
   for (const dom of domainKeywords) {
@@ -352,7 +426,7 @@ async function generateCosmoResponse(queryText, user) {
         `Our brightest stars at Raks Pallikkoodam School right now are ${s1.title} by ${s1.student_name} with ${s1.stellar_energy} sparks and ${s2.title} by ${s2.student_name} with ${s2.stellar_energy} sparks. Both have reached Supernova status thanks to appreciation from fellow students and mentors!`
       ),
       state: 'responding',
-      suggestions: ['Which galaxies focus on CSci?', 'What are the upcoming school events?'],
+      suggestions: ['Which galaxies focus on AI?', 'What are the upcoming school events?'],
     };
   }
 
@@ -360,7 +434,7 @@ async function generateCosmoResponse(queryText, user) {
   if (q.includes('galaxy') || q.includes('galaxies') || q.includes('club') || q.includes('omniverse')) {
     return {
       reply: enforceCosmoPromptRules(
-        `Raks Pallikkoodam School in Coimbatore has ${galaxies.length} active galaxies covering Chemistry, Biology, Physics, Computer Science, Mathematics, and English. Click any galaxy on the Cosmic Map to zoom in and explore its student stars!`
+        `Raks Pallikkoodam School in Coimbatore has ${galaxies.length} active galaxies covering Architecture, Math, Artificial Intelligence, Poetry, Elements, and Robotics. Click any galaxy on the Cosmic Map to zoom in and explore its student stars!`
       ),
       state: 'responding',
       suggestions: ['Which galaxies focus on AI?', 'Show me popular robotics projects'],
@@ -445,8 +519,8 @@ const server = http.createServer(async (req, res) => {
       }
 
       const hasPriorSession = await store.hasAnySession(user.id);
-      const isFirstLogin = !user.tutorial_seen && !hasPriorSession;
-      if (!user.tutorial_seen) {
+      const isFirstLogin = user.role === 'admin' || (!user.tutorial_seen && !hasPriorSession);
+      if (!user.tutorial_seen && user.role !== 'admin') {
         await store.markTutorialSeen(user.id);
       }
 
@@ -572,6 +646,15 @@ const server = http.createServer(async (req, res) => {
       }
 
       const created = await store.createGalaxy(body, currentUser);
+      await store.createNotification({
+        recipientId: currentUser.id,
+        type: 'galaxy',
+        title: 'Galaxy Successfully Created',
+        message: `"${created.name}" (${created.code}) is now live on the Cosmic Map.`,
+        entityType: 'galaxy',
+        entityId: created.id,
+        link: `/cosmic-map?galaxy=${created.id}`,
+      });
       await store.logActivity(currentUser, 'GALAXY_CREATED', `Chartered new galaxy "${created.name}" (${created.code})`, 'galaxy', created.id);
       return sendJson(res, 201, { galaxy: created });
     }
@@ -843,7 +926,7 @@ const server = http.createServer(async (req, res) => {
       const star = await store.getStarById(starId);
       if (!star) return sendJson(res, 404, { error: 'Star not found.' });
 
-      if (star.student_id === currentUser.id) {
+      if (currentUser.role !== 'admin' && star.student_id === currentUser.id) {
         return sendJson(res, 400, {
           error: 'Explorers cannot spark their own Stars. Sparks must come from peers or mentors!',
         });

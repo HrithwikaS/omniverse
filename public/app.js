@@ -54,7 +54,7 @@
     missionDraft: {
       title: '',
       tagline: '',
-      category: 'Deep Learning & AI',
+      category: 'Artificial Intelligence',
       galaxy_id: 'gal-ai',
       description: '',
       objectives: '',
@@ -393,6 +393,7 @@
         ? [
             { path: '/teacher', tab: 'mission-control', icon: ICONS.mission, label: 'Review Submissions', badge: pendingCount ? `${pendingCount}` : null },
             { path: '/teacher', tab: 'galaxy-studio', icon: ICONS.galaxy, label: 'Galaxy Studio', badge: null },
+            { path: '/teacher', tab: 'active-galaxies', icon: ICONS.map, label: 'Active Galaxies', badge: `${state.universe.galaxies.length}` },
             { path: '/teacher', tab: 'constellation-creator', icon: ICONS.constellation, label: 'Constellations', badge: null },
             { path: '/teacher', tab: 'students', icon: ICONS.students, label: 'Students', badge: null },
           ]
@@ -920,7 +921,7 @@
     const overlay = document.getElementById('overlay-root');
     if (!overlay) return;
 
-    const isOwnStar = state.user && star.student_id === state.user.id;
+    const isOwnStar = state.user && state.user.role !== 'admin' && star.student_id === state.user.id;
     const starGal = state.universe.galaxies.find((g) => g.id === star.galaxy_id);
     const canManageStar = state.user && (state.user.role === 'admin' || !!state.user.full_access || (starGal && starGal.teacher_id === state.user.id));
     const thresholds = state.universe.thresholds || { bright: 2, radiant: 4, supernova: 6 };
@@ -930,33 +931,100 @@
       (c.stars || []).some((cs) => cs.star_id === star.id)
     );
 
+    const allAttachments = Array.isArray(star.attachments) ? star.attachments : [];
+    const isImageAtt = (att) =>
+      att && att.url && ((att.type || '').startsWith('image/') || /\.(svg|png|jpe?g|webp|gif)$/i.test(att.url));
+    const heroImageAtt = allAttachments.find(isImageAtt);
+    const heroImageUrl = heroImageAtt ? heroImageAtt.url : `/project-images/${encodeURIComponent(star.id)}.svg`;
+    const projectFiles = allAttachments.filter((att) => att !== heroImageAtt);
+    const hasLinksOrFiles = !!(star.github_url || star.live_url || star.video_url || projectFiles.length > 0);
+
     overlay.innerHTML = `
       <div class="modal-backdrop" id="star-modal-backdrop">
         <div class="modal-panel">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:18px; margin-bottom:18px;">
-            <div style="display:flex; align-items:center; gap:18px;">
-              <!-- Live 3D Rendered Star Preview -->
-              <div style="position:relative; width:96px; height:96px; flex-shrink:0; border-radius:50%; background:#000000; border:1px solid rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; overflow:hidden;">
-                <canvas id="modal-3d-star-canvas" style="width:110px; height:110px;"></canvas>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:16px;">
+            <div style="display:flex; align-items:center; gap:14px; min-width:0;">
+              <div style="position:relative; width:64px; height:64px; flex-shrink:0; border-radius:50%; background:#000000; border:1px solid rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                <canvas id="modal-3d-star-canvas" style="width:76px; height:76px;"></canvas>
               </div>
-              <div>
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-                  <span class="badge ${getStarBadgeClass(star.star_classification)}">
-                    ${escapeHtml(star.star_classification)}
-                  </span>
-                  <span class="badge badge-young">
-                    ${escapeHtml(star.galaxy_name)}
-                  </span>
-                  <span class="badge badge-young">${escapeHtml(star.category || 'Research')}</span>
-                </div>
-                <h2 style="font-size:24px; font-weight:600; color:var(--text-primary);">${escapeHtml(star.title)}</h2>
+              <div style="min-width:0;">
+                <h2 style="font-size:23px; font-weight:600; color:var(--text-primary); line-height:1.2;">${escapeHtml(star.title)}</h2>
                 <p style="font-size:13.5px; color:var(--text-secondary); margin-top:4px;">${escapeHtml(star.tagline || '')}</p>
               </div>
             </div>
-            <button class="icon-btn" id="close-star-modal">${ICONS.close}</button>
+            <button class="icon-btn" id="close-star-modal" aria-label="Close">${ICONS.close}</button>
           </div>
 
-          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:14px 16px; border-radius:12px; background:rgba(0,0,0,0.65); border:1px solid var(--border-subtle); margin-bottom:18px;">
+          <!-- Project Visual Preview First -->
+          <div style="margin-bottom:18px; border-radius:14px; overflow:hidden; border:1px solid var(--border-subtle); background:rgba(3,6,18,0.85);">
+            <img
+              src="${escapeHtml(heroImageUrl)}"
+              alt="${escapeHtml(star.title)} project preview"
+              onerror="this.onerror=null; this.src='/project-images/default.svg';"
+              style="display:block; width:100%; max-height:240px; object-fit:cover;"
+            />
+          </div>
+
+          <!-- About This Project -->
+          <div class="cosmic-card" style="padding:18px; margin-bottom:16px;">
+            <div class="form-label" style="margin-bottom:8px;">About This Project</div>
+            <p style="font-size:14px; color:var(--text-primary); line-height:1.68; margin-bottom:14px;">${escapeHtml(star.description || 'No project description provided yet.')}</p>
+            <div class="grid-2" style="gap:12px;">
+              <div style="padding:12px 14px; border-radius:10px; background:rgba(2,5,14,0.55); border:1px solid var(--border-subtle);">
+                <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; color:var(--accent-ice); margin-bottom:4px;">Goal</div>
+                <div style="font-size:13px; color:var(--text-secondary); line-height:1.55;">${escapeHtml(star.objectives || 'Demonstrated functional prototype and research methodology.')}</div>
+              </div>
+              <div style="padding:12px 14px; border-radius:10px; background:rgba(2,5,14,0.55); border:1px solid var(--border-subtle);">
+                <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; color:#34D399; margin-bottom:4px;">Key Result</div>
+                <div style="font-size:13px; color:var(--text-secondary); line-height:1.55;">${escapeHtml(star.outcomes || 'Validated across peer review and laboratory benchmarks.')}</div>
+              </div>
+            </div>
+            ${
+              star.documentation
+                ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border-subtle); font-size:12.5px; color:var(--text-secondary);"><strong style="color:var(--text-primary);">Documentation:</strong> ${escapeHtml(star.documentation)}</div>`
+                : ''
+            }
+          </div>
+
+          <!-- Project Files & Resources -->
+          <div class="cosmic-card" style="padding:16px 18px; margin-bottom:16px;">
+            <div class="form-label" style="margin-bottom:10px;">Project Files &amp; Resources</div>
+            ${
+              hasLinksOrFiles
+                ? `<div style="display:flex; flex-direction:column; gap:8px;">
+                    ${projectFiles
+                      .map(
+                        (att) => `
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border-radius:10px; background:rgba(2,5,14,0.55); border:1px solid var(--border-subtle);">
+                        <div style="min-width:0;">
+                          <div style="font-size:13px; font-weight:500; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(att.name || 'Project File')}</div>
+                          <div style="font-size:11px; color:var(--text-muted);">${escapeHtml(att.size || 'Document')}</div>
+                        </div>
+                        ${
+                          att.url
+                            ? `<a href="${escapeHtml(att.url)}" target="_blank" download="${escapeHtml(att.name || 'file')}" class="btn btn-cyan btn-sm">Open File</a>`
+                            : `<span class="badge badge-young">Archived File</span>`
+                        }
+                      </div>
+                    `
+                      )
+                      .join('')}
+                    ${
+                      star.github_url || star.live_url || star.video_url
+                        ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+                            ${star.github_url ? `<a href="${escapeHtml(star.github_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Source Code</a>` : ''}
+                            ${star.live_url ? `<a href="${escapeHtml(star.live_url)}" target="_blank" rel="noopener" class="btn btn-cyan btn-sm">Live Demo</a>` : ''}
+                            ${star.video_url ? `<a href="${escapeHtml(star.video_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Demo Video</a>` : ''}
+                          </div>`
+                        : ''
+                    }
+                  </div>`
+                : `<p style="font-size:12.5px; color:var(--text-muted);">No additional project files attached.</p>`
+            }
+          </div>
+
+          <!-- Explorer & Sparks Bar -->
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:14px 16px; border-radius:12px; background:rgba(0,0,0,0.65); border:1px solid var(--border-subtle); margin-bottom:14px;">
             <div style="display:flex; align-items:center; gap:12px;">
               <div class="user-avatar" style="width:38px; height:38px; font-size:14px;">
                 ${escapeHtml((star.student_name || 'E')[0])}
@@ -964,7 +1032,7 @@
               <div>
                 <div style="font-family:var(--font-heading); font-weight:600; font-size:14px;">${escapeHtml(star.student_name)}</div>
                 <div style="font-size:12px; color:var(--text-secondary);">
-                  ${escapeHtml(star.student_grade || 'Explorer')} · Approved by ${escapeHtml(star.reviewer_name || 'Galaxy Mentor')}
+                  ${escapeHtml(star.student_grade || 'Explorer')} · ${escapeHtml(star.galaxy_name || 'Omniverse')}
                 </div>
               </div>
             </div>
@@ -975,18 +1043,18 @@
                   ${star.stellar_energy} Sparks
                 </div>
                 <div style="font-size:11px; color:var(--text-muted);">
-                  Stellar Energy
+                  ${escapeHtml(star.star_classification || 'Young Star')}
                 </div>
               </div>
 
               <button class="like-spark-btn ${star.has_sparked ? 'sparked' : ''}" id="modal-spark-btn" ${isOwnStar ? 'title="You cannot like your own project"' : ''}>
                 <span id="modal-like-icon" style="display:inline-flex; align-items:center;">${star.has_sparked ? ICONS.star : ICONS.heart}</span>
-                <span id="modal-like-label">${star.has_sparked ? 'Sparked' : isOwnStar ? 'Your Star' : 'Like'}</span>
+                <span id="modal-like-label">${star.has_sparked ? 'Sparked' : isOwnStar ? 'Your Star' : 'Spark'}</span>
               </button>
             </div>
           </div>
 
-          <div style="margin-bottom:20px;">
+          <div style="margin-bottom:16px;">
             <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-bottom:6px;">
               <span>Young Star (0)</span>
               <span>Bright (${thresholds.bright})</span>
@@ -998,28 +1066,10 @@
             </div>
           </div>
 
-          <div style="display:grid; gap:14px; margin-bottom:18px;">
-            <div class="cosmic-card" style="padding:16px;">
-              <div class="form-label" style="margin-bottom:6px;">Overview</div>
-              <p style="font-size:13.5px; color:var(--text-primary); line-height:1.65;">${escapeHtml(star.description)}</p>
-            </div>
-
-            <div class="grid-2">
-              <div class="cosmic-card" style="padding:16px;">
-                <div class="form-label" style="margin-bottom:6px;">Objectives</div>
-                <p style="font-size:13px; color:var(--text-secondary);">${escapeHtml(star.objectives || 'Demonstrated functional prototype and research methodology.')}</p>
-              </div>
-              <div class="cosmic-card" style="padding:16px;">
-                <div class="form-label" style="margin-bottom:6px;">Outcomes</div>
-                <p style="font-size:13px; color:var(--text-secondary);">${escapeHtml(star.outcomes || 'Validated across peer review and laboratory benchmarks.')}</p>
-              </div>
-            </div>
-          </div>
-
           ${
             star.feedback
               ? `
-            <div class="cosmic-card" style="padding:14px 16px; margin-bottom:16px; border-color:rgba(56,178,172,0.3);">
+            <div class="cosmic-card" style="padding:14px 16px; margin-bottom:14px; border-color:rgba(56,178,172,0.3);">
               <div style="font-family:var(--font-heading); font-size:11.5px; font-weight:600; color:#4FD1C5; margin-bottom:4px;">
                 Mentor Review (${escapeHtml(star.reviewer_name || 'Mentor')})
               </div>
@@ -1032,7 +1082,7 @@
           ${
             memberConstellations.length > 0
               ? `
-            <div class="cosmic-card" style="padding:14px 16px; margin-bottom:16px;">
+            <div class="cosmic-card" style="padding:14px 16px; margin-bottom:14px;">
               <div style="font-family:var(--font-heading); font-size:11.5px; font-weight:600; color:var(--accent-ice); margin-bottom:6px;">
                 Connected in Constellation
               </div>
@@ -1051,25 +1101,9 @@
           }
 
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-top:14px; border-top:1px solid var(--border-subtle);">
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              ${
-                star.github_url
-                  ? `<a href="${escapeHtml(star.github_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Source Code</a>`
-                  : ''
-              }
-              ${
-                star.live_url
-                  ? `<a href="${escapeHtml(star.live_url)}" target="_blank" rel="noopener" class="btn btn-cyan btn-sm">Live Project</a>`
-                  : ''
-              }
-              ${(star.attachments || [])
-                .map(
-                  (att) => `
-                ${att.url ? `<a href="${escapeHtml(att.url)}" target="_blank" download="${escapeHtml(att.name)}" class="btn btn-cyan btn-sm">${escapeHtml(att.name)} (${escapeHtml(att.size || "File")})</a>` : `<span class="btn btn-ghost btn-sm" style="cursor:default;">${escapeHtml(att.name)} (${escapeHtml(att.size || "PDF")})</span>`}
-              `
-                )
-                .join('')}
-            </div>
+            <span style="font-size:11.5px; color:var(--text-muted);">
+              Approved ${new Date(star.approval_date).toLocaleDateString()} by ${escapeHtml(star.reviewer_name || 'Galaxy Mentor')}
+            </span>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               ${
                 canManageStar
@@ -1077,9 +1111,6 @@
                      <button class="btn btn-danger btn-sm" id="delete-star-btn">Delete Star</button>`
                   : ''
               }
-              <span style="font-size:11px; color:var(--text-muted);">
-                Approved ${new Date(star.approval_date).toLocaleDateString()}
-              </span>
             </div>
           </div>
         </div>
@@ -2718,7 +2749,10 @@
             Mission Control (${pendingMissions.length} Pending)
           </button>
           <button class="tab-btn ${state.teacherTab === 'galaxy-studio' ? 'active' : ''}" data-t-tab="galaxy-studio">
-            Galaxy Studio (${state.universe.galaxies.length})
+            Galaxy Studio
+          </button>
+          <button class="tab-btn ${state.teacherTab === 'active-galaxies' ? 'active' : ''}" data-t-tab="active-galaxies">
+            Active Galaxies (${state.universe.galaxies.length})
           </button>
           <button class="tab-btn ${state.teacherTab === 'constellation-creator' ? 'active' : ''}" data-t-tab="constellation-creator">
             Constellation Creator (${state.universe.constellations.length})
@@ -2748,6 +2782,8 @@
       renderTeacherMissionControl(tabContainer);
     } else if (state.teacherTab === 'galaxy-studio') {
       renderTeacherGalaxyStudio(tabContainer);
+    } else if (state.teacherTab === 'active-galaxies') {
+      renderTeacherActiveGalaxies(tabContainer);
     } else if (state.teacherTab === 'constellation-creator') {
       renderTeacherConstellationCreator(tabContainer);
     } else if (state.teacherTab === 'students') {
@@ -2912,90 +2948,72 @@
 
   function renderTeacherGalaxyStudio(container) {
     container.innerHTML = `
-      <div class="grid-2">
-        <div class="cosmic-card">
-          <h3 style="font-size:17.5px; font-weight:600; margin-bottom:14px;">Create a New Galaxy (Club)</h3>
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label">Galaxy Name *</label>
-              <input type="text" class="form-input" id="gal-name" placeholder="e.g., Quantum & Photonics Galaxy" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Category *</label>
-              <input type="text" class="form-input" id="gal-cat" placeholder="e.g., Physics & Engineering" />
-            </div>
+      <div class="cosmic-card" style="max-width:780px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
+          <h3 style="font-size:17.5px; font-weight:600;">Create a New Galaxy (Club)</h3>
+          <button class="btn btn-ghost btn-sm" id="view-active-galaxies-btn">View Active Galaxies (${state.universe.galaxies.length})</button>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Galaxy Name *</label>
+            <input type="text" class="form-input" id="gal-name" placeholder="e.g., Quantum & Photonics Galaxy" />
           </div>
           <div class="form-group">
-            <label class="form-label">Description *</label>
-            <textarea class="form-textarea" id="gal-desc" placeholder="Describe the club's purpose and research focus..."></textarea>
-          </div>
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label">Club Objectives</label>
-              <input type="text" class="form-input" id="gal-obj" placeholder="Build experimental optics and simulations" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Grade Eligibility</label>
-              <input type="text" class="form-input" id="gal-grades" value="Grades 8 - 12" />
-            </div>
-          </div>
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label">Meeting Schedule</label>
-              <input type="text" class="form-input" id="gal-meet" value="Wednesdays, 15:45 IST · Innovation Lab" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Celestial Morphology</label>
-              <select class="form-select" id="gal-visual">
-                <option value="spiral">Spiral Formation</option>
-                <option value="nebula">Nebula Cloud</option>
-                <option value="orbital">Orbital System</option>
-                <option value="cluster">Star Cluster</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label">Accent Colour</label>
-              <input type="color" class="form-input" id="gal-color" value="#4A7DFF" style="height:40px; padding:4px;" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Membership Rules</label>
-              <input type="text" class="form-input" id="gal-rules" value="Open to all curious Explorers" />
-            </div>
-          </div>
-          <button class="btn btn-primary" id="create-galaxy-btn" style="width:100%;">Create Galaxy</button>
-        </div>
-
-        <div class="cosmic-card">
-          <h3 style="font-size:17.5px; font-weight:600; margin-bottom:14px;">Active Galaxies (${state.universe.galaxies.length})</h3>
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            ${state.universe.galaxies
-              .map(
-                (g) => `
-              <div style="padding:14px; border-radius:10px; background:rgba(2,4,10,0.55); border:1px solid var(--border-subtle);">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-family:var(--font-mono); font-size:10.5px; color:${g.accent_color};">${escapeHtml(g.code)}</span>
-                  <span class="badge badge-young">${g.star_count || 0} stars · ${g.member_count || 0} members</span>
-                </div>
-                <div style="font-family:var(--font-heading); font-size:15.5px; font-weight:600; margin:4px 0;">${escapeHtml(g.name)}</div>
-                <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:8px;">${escapeHtml(g.description)}</div>
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:11.5px; color:var(--text-muted);">
-                  <span>Galaxy Head: ${escapeHtml(g.teacher_name || 'Unassigned')}</span>
-                  <div style="display:flex; gap:6px;">
-                    <button class="btn btn-cyan btn-sm" data-fly-gal="${g.id}">Open on Map</button>
-                    ${(state.user.role === 'admin' || !!state.user.full_access || g.teacher_id === state.user.id) ? `<button class="btn btn-ghost btn-sm" data-edit-gal="${g.id}">Edit</button>` : ''}
-                    ${(state.user.role === 'admin' || !!state.user.full_access) ? `<button class="btn btn-danger btn-sm" data-del-gal="${g.id}">Delete</button>` : ''}
-                  </div>
-                </div>
-              </div>
-            `
-              )
-              .join('')}
+            <label class="form-label">Category *</label>
+            <input type="text" class="form-input" id="gal-cat" placeholder="e.g., Physics & Engineering" />
           </div>
         </div>
+        <div class="form-group">
+          <label class="form-label">Description *</label>
+          <textarea class="form-textarea" id="gal-desc" placeholder="Describe the club's purpose and research focus..."></textarea>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Club Objectives</label>
+            <input type="text" class="form-input" id="gal-obj" placeholder="Build experimental optics and simulations" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Grade Eligibility</label>
+            <input type="text" class="form-input" id="gal-grades" value="Grades 8 - 12" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Meeting Schedule</label>
+            <input type="text" class="form-input" id="gal-meet" value="Wednesdays, 15:45 IST · Innovation Lab" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Celestial Morphology</label>
+            <select class="form-select" id="gal-visual">
+              <option value="spiral">Spiral Formation</option>
+              <option value="nebula">Nebula Cloud</option>
+              <option value="orbital">Orbital System</option>
+              <option value="cluster">Star Cluster</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Accent Colour</label>
+            <input type="color" class="form-input" id="gal-color" value="#4A7DFF" style="height:40px; padding:4px;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Membership Rules</label>
+            <input type="text" class="form-input" id="gal-rules" value="Open to all curious Explorers" />
+          </div>
+        </div>
+        <button class="btn btn-primary" id="create-galaxy-btn" style="width:100%;">Create Galaxy</button>
       </div>
     `;
+
+    const viewActiveBtn = document.getElementById('view-active-galaxies-btn');
+    if (viewActiveBtn) {
+      viewActiveBtn.addEventListener('click', () => {
+        state.teacherTab = 'active-galaxies';
+        renderSidebar();
+        renderTeacherPortal(document.getElementById('view-root'));
+      });
+    }
 
     document.getElementById('create-galaxy-btn').addEventListener('click', async () => {
       const name = document.getElementById('gal-name').value.trim();
@@ -3029,12 +3047,64 @@
           }),
         });
         await refreshUniverseData();
-        renderTeacherGalaxyStudio(container);
-        showToast('Galaxy Created', `"${res.galaxy.name}" (${res.galaxy.code}) added to the Cosmic Map.`, 'success');
+        const meData = await api('/api/auth/me').catch(() => null);
+        if (meData && typeof meData.unreadCount === 'number') {
+          state.unreadCount = meData.unreadCount;
+        }
+        renderTopbar();
+        renderSidebar();
+        renderTeacherPortal(document.getElementById('view-root'));
+        showToast('Galaxy Successfully Created', `"${res.galaxy.name}" (${res.galaxy.code}) is now live on the Cosmic Map.`, 'success');
       } catch (err) {
         showToast('Error', err.message, 'error');
       }
     });
+  }
+
+  function renderTeacherActiveGalaxies(container) {
+    container.innerHTML = `
+      <div class="cosmic-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
+          <h3 style="font-size:17.5px; font-weight:600;">Active Galaxies (${state.universe.galaxies.length})</h3>
+          <button class="btn btn-primary btn-sm" id="goto-galaxy-studio-btn">+ Create New Galaxy</button>
+        </div>
+        <div class="grid-2">
+          ${state.universe.galaxies
+            .map(
+              (g) => `
+            <div style="padding:16px; border-radius:12px; background:rgba(2,4,10,0.55); border:1px solid var(--border-subtle); display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <span style="font-family:var(--font-mono); font-size:10.5px; color:${g.accent_color};">${escapeHtml(g.code)}</span>
+                  <span class="badge badge-young">${g.star_count || 0} ${g.star_count === 1 ? 'star' : 'stars'} · ${g.member_count || 0} members</span>
+                </div>
+                <div style="font-family:var(--font-heading); font-size:16px; font-weight:600; margin:6px 0 4px;">${escapeHtml(g.name)}</div>
+                <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.5;">${escapeHtml(g.description)}</div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:11.5px; color:var(--text-muted); padding-top:8px; border-top:1px solid var(--border-subtle);">
+                <span>Galaxy Head: ${escapeHtml(g.teacher_name || 'Unassigned')}</span>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-cyan btn-sm" data-fly-gal="${g.id}">Open on Map</button>
+                  ${(state.user.role === 'admin' || !!state.user.full_access || g.teacher_id === state.user.id) ? `<button class="btn btn-ghost btn-sm" data-edit-gal="${g.id}">Edit</button>` : ''}
+                  ${(state.user.role === 'admin' || !!state.user.full_access) ? `<button class="btn btn-danger btn-sm" data-del-gal="${g.id}">Delete</button>` : ''}
+                </div>
+              </div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+
+    const studioBtn = document.getElementById('goto-galaxy-studio-btn');
+    if (studioBtn) {
+      studioBtn.addEventListener('click', () => {
+        state.teacherTab = 'galaxy-studio';
+        renderSidebar();
+        renderTeacherPortal(document.getElementById('view-root'));
+      });
+    }
 
     container.querySelectorAll('[data-fly-gal]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -3045,7 +3115,7 @@
     container.querySelectorAll('[data-edit-gal]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const g = state.universe.galaxies.find((x) => x.id === btn.getAttribute('data-edit-gal'));
-        if (g) openEditGalaxyModal(g, () => renderTeacherGalaxyStudio(container));
+        if (g) openEditGalaxyModal(g, () => renderTeacherPortal(document.getElementById('view-root')));
       });
     });
 
@@ -3057,7 +3127,8 @@
         try {
           await api(`/api/galaxies/${gId}`, { method: 'DELETE' });
           await refreshUniverseData();
-          renderTeacherGalaxyStudio(container);
+          renderSidebar();
+          renderTeacherPortal(document.getElementById('view-root'));
           showToast('Galaxy Deleted', `Removed "${g ? g.name : gId}".`, 'info');
         } catch (err) {
           showToast('Error', err.message, 'error');
@@ -4412,8 +4483,10 @@
         renderShell();
         overlay.innerHTML = "";
         const seenKey = 'omniverse_tutorial_seen_' + data.user.id;
-        const shouldShowTutorial = !!data.isFirstLogin && localStorage.getItem(seenKey) !== '1';
-        localStorage.setItem(seenKey, '1');
+        const shouldShowTutorial = data.user.role === 'admin' || (!!data.isFirstLogin && localStorage.getItem(seenKey) !== '1');
+        if (data.user.role !== 'admin') {
+          localStorage.setItem(seenKey, '1');
+        }
         const launchTour = () => {
           if (shouldShowTutorial) {
             setTimeout(() => startInteractiveTutorial(), 180);
@@ -4480,7 +4553,7 @@
         radius: 999,
         eyebrow: 'QUICK WARP DOCK',
         title: 'Jump Between Galaxies',
-        body: 'Leap straight into Computer Science, Physics, English, Biology, Mathematics, or Chemistry with a single click.',
+        body: 'Leap straight into Artificial Intelligence, Robotics, Poetry, Architecture, Math, or Elements with a single click.',
       },
     ];
 

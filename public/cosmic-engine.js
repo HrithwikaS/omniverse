@@ -529,8 +529,8 @@
       this.height = canvas.clientHeight || window.innerHeight;
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      this.camPos = { x: 0, y: 8, z: -900 };
-      this.targetCamPos = { x: 0, y: 8, z: -900 };
+      this.camPos = { x: 0, y: 8, z: -830 };
+      this.targetCamPos = { x: 0, y: 8, z: -830 };
       this.lookAt = { x: 0, y: 0, z: 0 };
       this.targetLookAt = { x: 0, y: 0, z: 0 };
       this.rotX = 0.1;
@@ -636,12 +636,16 @@
     }
 
     getOverviewCameraZ() {
-      let maxR = 460;
+      let maxX = 460;
+      let maxY = 260;
       for (const g of this.galaxies) {
-        const r = Math.hypot(g.pos_x || 0, (g.pos_y || 0) * 1.35);
-        if (r > maxR) maxR = r;
+        maxX = Math.max(maxX, Math.abs(g.pos_x || 0));
+        maxY = Math.max(maxY, Math.abs(g.pos_y || 0));
       }
-      return -Math.min(1750, Math.max(900, Math.round(maxR * 1.85 + 60)));
+      const fitX = (maxX * this.fov) / Math.max(240, (this.width || 1200) * 0.36);
+      const fitY = (maxY * this.fov) / Math.max(200, (this.height || 720) * 0.33);
+      const neededZ = Math.max(820, Math.round(Math.max(fitX, fitY)));
+      return -Math.min(1650, neededZ);
     }
 
     setData({ galaxies = [], stars = [], constellations = [] }) {
@@ -738,7 +742,7 @@
       this.targetCamPos = {
         x: galaxy.pos_x,
         y: galaxy.pos_y + 8,
-        z: galaxy.pos_z - 155,
+        z: galaxy.pos_z - 135,
       };
       this.targetRotX = 0.08;
       this.targetRotY = 0;
@@ -1047,7 +1051,7 @@
         const sprite = this.galaxySprites.get(g.id);
 
         if (centerProj.visible && sprite) {
-          const drawSize = Math.min(1225, (isSelectedGal ? 324 : 464) * centerProj.scale);
+          const drawSize = Math.min(1225, (isSelectedGal ? 332 : 492) * centerProj.scale);
           ctx.globalAlpha = isSelectedGal ? 0.38 : matchesQuery ? 0.96 : 0.22;
           ctx.drawImage(
             sprite,
