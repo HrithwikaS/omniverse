@@ -105,8 +105,133 @@
   let cosmoSphere = null;
   let cometAnimFrame = null;
   let activeRecognition = null;
+  let activeUtterance = null;
+  let speechVoices = [];
+  let speechUnlocked = false;
+  let pendingSpeakTimer = null;
+
+  function loadCosmoVoices() {
+    if (!("speechSynthesis" in window)) return [];
+    try {
+      const list = window.speechSynthesis.getVoices() || [];
+      if (list.length > 0) speechVoices = list;
+    } catch {}
+    return speechVoices;
+  }
+
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    loadCosmoVoices();
+    try {
+      window.speechSynthesis.addEventListener("voiceschanged", loadCosmoVoices);
+    } catch {
+      window.speechSynthesis.onvoiceschanged = loadCosmoVoices;
+    }
+  }
+
+  function unlockCosmoSpeech() {
+    if (!("speechSynthesis" in window)) return;
+    try {
+      loadCosmoVoices();
+      window.speechSynthesis.resume();
+      if (!speechUnlocked) {
+        const primer = new SpeechSynthesisUtterance(" ");
+        primer.volume = 0;
+        primer.rate = 10;
+        window.speechSynthesis.speak(primer);
+        speechUnlocked = true;
+      }
+    } catch {}
+  }
+
+  function pickCosmoVoice() {
+    const voices = loadCosmoVoices();
+    if (!voices.length) return null;
+    const preferred = ["Samantha", "Google US English", "Google UK English Female", "Karen", "Daniel", "Moira", "Alex"];
+    for (const name of preferred) {
+      const match = voices.find((v) => v.name && v.name.includes(name));
+      if (match) return match;
+    }
+    return (
+      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("en-us")) ||
+      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("en")) ||
+      voices[0]
+    );
+  }
+
+  function speakCosmoReply(rawText) {
+    if (state.route !== "/cosmo" || !state.cosmoVoiceEnabled || !("speechSynthesis" in window)) {
+      setTimeout(() => setCosmoState("idle"), 2400);
+      return;
+    }
+    const cleanSpeech = String(rawText || "")
+      .replace(/https?:\/\//gi, "")
+      .replace(/[#*_`•]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!cleanSpeech) {
+      setTimeout(() => setCosmoState("idle"), 1200);
+      return;
+    }
+
+    if (pendingSpeakTimer) {
+      clearTimeout(pendingSpeakTimer);
+      pendingSpeakTimer = null;
+    }
+
+    const synth = window.speechSynthesis;
+    const startUtterance = () => {
+      if (state.route !== "/cosmo" || !state.cosmoVoiceEnabled) return;
+      try {
+        synth.resume();
+        const utter = new SpeechSynthesisUtterance(cleanSpeech);
+        const voice = pickCosmoVoice();
+        if (voice) {
+          utter.voice = voice;
+          utter.lang = voice.lang || "en-US";
+        } else {
+          utter.lang = "en-US";
+        }
+        utter.rate = 1.0;
+        utter.pitch = 1.0;
+        utter.volume = 1.0;
+        activeUtterance = utter;
+
+        utter.onstart = () => {
+          setCosmoState("responding");
+        };
+        utter.onend = () => {
+          if (activeUtterance === utter) activeUtterance = null;
+          if (state.route === "/cosmo") setCosmoState("idle");
+        };
+        utter.onerror = () => {
+          if (activeUtterance === utter) activeUtterance = null;
+          if (state.route === "/cosmo") setCosmoState("idle");
+        };
+
+        synth.speak(utter);
+      } catch {
+        setTimeout(() => setCosmoState("idle"), 2400);
+      }
+    };
+
+    try {
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        pendingSpeakTimer = setTimeout(startUtterance, 80);
+      } else {
+        startUtterance();
+      }
+    } catch {
+      startUtterance();
+    }
+  }
 
   function stopCosmoSpeech() {
+    if (pendingSpeakTimer) {
+      clearTimeout(pendingSpeakTimer);
+      pendingSpeakTimer = null;
+    }
+    activeUtterance = null;
     if ("speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
@@ -2394,6 +2519,8 @@
       state.cosmoVoiceEnabled = !state.cosmoVoiceEnabled;
       if (!state.cosmoVoiceEnabled) {
         stopCosmoSpeech();
+      } else {
+        unlockCosmoSpeech();
       }
       renderCosmoView(root);
     });
@@ -2419,12 +2546,14 @@
 
     root.querySelectorAll("[data-cosmo-prompt]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        unlockCosmoSpeech();
         sendCosmoQuery(btn.getAttribute("data-cosmo-prompt"));
       });
     });
 
     document.getElementById("cosmo-input-form").addEventListener("submit", (e) => {
       e.preventDefault();
+      unlockCosmoSpeech();
       const inp = document.getElementById("cosmo-text-input");
       if (inp && inp.value.trim()) {
         sendCosmoQuery(inp.value.trim());
@@ -2435,6 +2564,7 @@
     const micBtn = document.getElementById("cosmo-mic-btn");
     if (micBtn) {
       micBtn.addEventListener("click", () => {
+        unlockCosmoSpeech();
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
           setCosmoState("listening");
@@ -2443,18 +2573,45 @@
           }, 700);
           return;
         }
+        if (activeRecognition) {
+          try {
+            activeRecognition.stop();
+          } catch {}
+          activeRecognition = null;
+          micBtn.classList.remove("listening");
+          setCosmoState("idle");
+          return;
+        }
+        if ("speechSynthesis" in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch {}
+        }
         const recognition = new SpeechRecognition();
         activeRecognition = recognition;
         recognition.lang = "en-US";
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
         setCosmoState("listening");
         micBtn.classList.add("listening");
         recognition.onresult = (event) => {
           const transcript = event.results[0][0].transcript;
+          try {
+            recognition.stop();
+          } catch {}
+          activeRecognition = null;
+          micBtn.classList.remove("listening");
           sendCosmoQuery(transcript);
         };
         recognition.onerror = () => {
+          activeRecognition = null;
           micBtn.classList.remove("listening");
           setCosmoState("error");
+        };
+        recognition.onend = () => {
+          if (activeRecognition === recognition) activeRecognition = null;
+          micBtn.classList.remove("listening");
+          if (state.cosmoState === "listening") setCosmoState("idle");
         };
         recognition.start();
       });
@@ -2496,22 +2653,12 @@
         state.cosmoMessages.push({ sender: 'ai', text: res.reply, time: 'Just now' });
         if (res.suggestions) state.cosmoSuggestions = res.suggestions;
 
-        if (state.route === "/cosmo" && state.cosmoVoiceEnabled && "speechSynthesis" in window) {
-          try {
-            window.speechSynthesis.cancel();
-            const cleanSpeech = String(res.reply || "").replace(/[#*_`•]/g, "");
-            const utter = new SpeechSynthesisUtterance(cleanSpeech);
-            utter.rate = 1.0;
-            window.speechSynthesis.speak(utter);
-          } catch {}
-        }
-
         if (state.route === '/cosmo') {
           const root = document.getElementById('view-root');
           renderCosmoView(root);
-          setTimeout(() => setCosmoState('idle'), 2400);
+          speakCosmoReply(res.reply);
         }
-      }, 320);
+      }, 150);
     } catch (err) {
       setCosmoState('error');
     }
