@@ -59,17 +59,22 @@ function sendJson(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+function parseCookies(req) {
+  if (!req.headers.cookie) return {};
+  return Object.fromEntries(
+    req.headers.cookie.split(';').map((c) => {
+      const [k, ...v] = c.trim().split('=');
+      return [k, v.join('=')];
+    })
+  );
+}
+
 async function getAuthenticatedUser(req) {
   const authHeader = req.headers['authorization'] || '';
   let token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
 
-  if (!token && req.headers.cookie) {
-    const cookies = Object.fromEntries(
-      req.headers.cookie.split(';').map((c) => {
-        const [k, ...v] = c.trim().split('=');
-        return [k, v.join('=')];
-      })
-    );
+  if (!token) {
+    const cookies = parseCookies(req);
     token = cookies['omniverse_token'];
   }
 
@@ -480,7 +485,15 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/auth/me' && method === 'GET') {
       const demoUsers = await store.listDemoUsers();
       const unreadCount = currentUser ? await store.getUnreadNotificationCount(currentUser.id) : 0;
-      return sendJson(res, 200, { user: currentUser, demoUsers, unreadCount, storage: store.getStorageMode() });
+      const cookies = parseCookies(req);
+      let isAdminPreview = false;
+      if (cookies['omniverse_admin_origin'] && currentUser && currentUser.role !== 'admin') {
+        const originAdmin = await store.getUserByToken(cookies['omniverse_admin_origin']);
+        if (originAdmin && originAdmin.role === 'admin') {
+          isAdminPreview = true;
+        }
+      }
+      return sendJson(res, 200, { user: currentUser, demoUsers, unreadCount, isAdminPreview, storage: store.getStorageMode() });
     }
 
     if (pathname === '/api/auth/login' && method === 'POST') {
@@ -568,8 +581,60 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/auth/logout' && method === 'POST') {
-      res.setHeader('Set-Cookie', 'omniverse_token=; Path=/; Max-Age=0');
+      res.setHeader('Set-Cookie', [
+        'omniverse_token=; Path=/; Max-Age=0',
+        'omniverse_admin_origin=; Path=/; Max-Age=0',
+      ]);
       return sendJson(res, 200, { success: true });
+    }
+
+    if (pathname === '/api/admin/preview' && method === 'POST') {
+      const cookies = parseCookies(req);
+      let adminOriginToken = cookies['omniverse_admin_origin'] || null;
+      let isAuthorizedAdmin = !!(currentUser && currentUser.role === 'admin');
+      if (!isAuthorizedAdmin && adminOriginToken) {
+        const originAdmin = await store.getUserByToken(adminOriginToken);
+        if (originAdmin && originAdmin.role === 'admin') {
+          isAuthorizedAdmin = true;
+        }
+      }
+      if (!isAuthorizedAdmin) {
+        return sendJson(res, 403, { error: 'Only Universe Administrators can preview sample accounts.' });
+      }
+      const body = await parseBody(req);
+      const targetRole = body.role === 'teacher' ? 'teacher' : 'student';
+      const previewUser = await store.ensureSamplePreviewAccount(targetRole);
+      if (!adminOriginToken) {
+        adminOriginToken = cookies['omniverse_token'] || crypto.randomBytes(24).toString('hex');
+        if (!cookies['omniverse_token']) {
+          await store.createSession(adminOriginToken, currentUser.id);
+        }
+      }
+      const previewToken = crypto.randomBytes(24).toString('hex');
+      await store.createSession(previewToken, previewUser.id);
+      res.setHeader('Set-Cookie', [
+        `omniverse_token=${previewToken}; Path=/; HttpOnly; SameSite=Lax`,
+        `omniverse_admin_origin=${adminOriginToken}; Path=/; HttpOnly; SameSite=Lax`,
+      ]);
+      return sendJson(res, 200, { token: previewToken, user: previewUser, isAdminPreview: true });
+    }
+
+    if (pathname === '/api/admin/exit-preview' && method === 'POST') {
+      const cookies = parseCookies(req);
+      const originToken = cookies['omniverse_admin_origin'];
+      if (!originToken) {
+        return sendJson(res, 400, { error: 'No active admin preview session found.' });
+      }
+      const originAdmin = await store.getUserByToken(originToken);
+      if (!originAdmin || originAdmin.role !== 'admin') {
+        res.setHeader('Set-Cookie', 'omniverse_admin_origin=; Path=/; Max-Age=0');
+        return sendJson(res, 403, { error: 'Original admin session is no longer valid.' });
+      }
+      res.setHeader('Set-Cookie', [
+        `omniverse_token=${originToken}; Path=/; HttpOnly; SameSite=Lax`,
+        'omniverse_admin_origin=; Path=/; Max-Age=0',
+      ]);
+      return sendJson(res, 200, { user: originAdmin, isAdminPreview: false });
     }
 
     // =========================================================================
@@ -759,6 +824,92 @@ const server = http.createServer(async (req, res) => {
       await store.deleteGalaxy(galaxyId);
       await store.logActivity(currentUser, 'GALAXY_DELETED', `Deleted galaxy "${galaxy.name}"`, 'galaxy', galaxyId);
       return sendJson(res, 200, { deleted: true });
+    }
+
+    // =========================================================================
+    // STUDENT GALAXY CREATION REQUEST PORTAL & MENTOR LIST
+    // =========================================================================
+    if (pathname === '/api/mentors' && method === 'GET') {
+      if (!currentUser) return sendJson(res, 401, { error: 'Authentication required.' });
+      const mentors = await store.listMentors();
+      return sendJson(res, 200, { mentors });
+    }
+
+    if (pathname === '/api/galaxy-requests' && method === 'GET') {
+      if (!currentUser) return sendJson(res, 401, { error: 'Authentication required.' });
+      const requests = await store.getGalaxyCreationRequests(currentUser);
+      return sendJson(res, 200, { requests });
+    }
+
+    if (pathname === '/api/galaxy-requests' && method === 'POST') {
+      if (!currentUser) return sendJson(res, 401, { error: 'Authentication required.' });
+      const body = await parseBody(req);
+      if (!body.name || !body.category || !body.description || !body.mentor_id) {
+        return sendJson(res, 400, { error: 'Galaxy name, category, description, and chosen mentor are required.' });
+      }
+      const mentor = await store.getFullUserById(body.mentor_id);
+      if (!mentor || (mentor.role !== 'teacher' && mentor.role !== 'admin') || mentor.account_status !== 'active') {
+        return sendJson(res, 404, { error: 'Selected mentor is not available.' });
+      }
+      const createdReq = await store.createGalaxyCreationRequest(body, currentUser);
+      await store.createNotification({
+        recipientId: mentor.id,
+        type: 'galaxy',
+        title: 'New Galaxy Creation Request',
+        message: `${currentUser.name} requested to create "${createdReq.name}" (${createdReq.category}) with you as Galaxy Mentor.`,
+        entityType: 'galaxy_request',
+        entityId: createdReq.id,
+        link: '/teacher',
+      });
+      await store.logActivity(
+        currentUser,
+        'GALAXY_REQUEST_SUBMITTED',
+        `Requested creation of galaxy "${createdReq.name}" to mentor ${mentor.name}`,
+        'galaxy_request',
+        createdReq.id
+      );
+      return sendJson(res, 201, { request: createdReq });
+    }
+
+    if (pathname.startsWith('/api/galaxy-requests/') && pathname.endsWith('/review') && method === 'POST') {
+      if (!currentUser || (currentUser.role !== 'teacher' && currentUser.role !== 'admin')) {
+        return sendJson(res, 403, { error: 'Only Mentors (Teachers) and Administrators can review galaxy creation requests.' });
+      }
+      const reqId = pathname.split('/')[3];
+      const existingReq = await store.getGalaxyCreationRequestById(reqId);
+      if (!existingReq) return sendJson(res, 404, { error: 'Galaxy request not found.' });
+      const canReview = currentUser.role === 'admin' || !!currentUser.full_access || existingReq.mentor_id === currentUser.id;
+      if (!canReview) {
+        return sendJson(res, 403, { error: 'Only the chosen mentor, a Full Access teacher, or an Administrator can review this request.' });
+      }
+      if (existingReq.status !== 'Pending') {
+        return sendJson(res, 400, { error: `This request has already been ${existingReq.status.toLowerCase()}.` });
+      }
+      const body = await parseBody(req);
+      const action = body.action === 'reject' ? 'reject' : 'approve';
+      const feedback = (body.feedback || '').trim();
+      const { request: updatedReq, galaxy } = await store.reviewGalaxyCreationRequest(existingReq, action, feedback, currentUser);
+
+      await store.createNotification({
+        recipientId: existingReq.student_id,
+        type: 'galaxy',
+        title: action === 'approve' ? 'Galaxy Request Approved!' : 'Galaxy Request Declined',
+        message:
+          action === 'approve' && galaxy
+            ? `${currentUser.name} approved your request! "${galaxy.name}" (${galaxy.code}) is now live on the Cosmic Map and you are a member.`
+            : `${currentUser.name} declined your request for "${existingReq.name}": "${updatedReq.mentor_feedback || 'Please review mentor feedback.'}"`,
+        entityType: galaxy ? 'galaxy' : 'galaxy_request',
+        entityId: galaxy ? galaxy.id : existingReq.id,
+        link: galaxy ? `/cosmic-map?galaxy=${galaxy.id}` : '/galaxy-requests',
+      });
+      await store.logActivity(
+        currentUser,
+        action === 'approve' ? 'GALAXY_REQUEST_APPROVED' : 'GALAXY_REQUEST_REJECTED',
+        `${action === 'approve' ? 'Approved' : 'Rejected'} galaxy request "${existingReq.name}" from ${existingReq.student_id}`,
+        galaxy ? 'galaxy' : 'galaxy_request',
+        galaxy ? galaxy.id : existingReq.id
+      );
+      return sendJson(res, 200, { request: updatedReq, galaxy });
     }
 
     // =========================================================================
@@ -1251,6 +1402,15 @@ const server = http.createServer(async (req, res) => {
       );
 
       return sendJson(res, 200, { thresholds });
+    }
+
+    // =========================================================================
+    // UNKNOWN API ROUTE GUARD (never fall through to SPA index.html)
+    // =========================================================================
+    if (pathname.startsWith('/api/')) {
+      return sendJson(res, 404, {
+        error: `API endpoint not found: ${method} ${pathname}. Restart your Node server if you recently updated server.js.`,
+      });
     }
 
     // =========================================================================

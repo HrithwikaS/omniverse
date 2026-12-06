@@ -756,6 +756,26 @@ function initSqlite() {
       entity_id TEXT,
       timestamp TEXT DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS galaxy_creation_requests (
+      id TEXT PRIMARY KEY,
+      student_id TEXT NOT NULL,
+      mentor_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL,
+      description TEXT NOT NULL,
+      objectives TEXT,
+      grade_eligibility TEXT DEFAULT 'Grades 8 - 12',
+      meeting_info TEXT DEFAULT 'Fridays, 15:30 IST • Innovation Wing',
+      visual_type TEXT NOT NULL DEFAULT 'spiral' CHECK(visual_type IN ('spiral', 'nebula', 'orbital', 'cluster')),
+      accent_color TEXT NOT NULL DEFAULT '#4A7DFF',
+      status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending', 'Approved', 'Rejected')),
+      mentor_feedback TEXT,
+      created_galaxy_id TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      reviewed_at TEXT,
+      FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (mentor_id) REFERENCES users(id) ON DELETE CASCADE
+    );
   `);
 
   const seed = getSeedData();
@@ -927,6 +947,9 @@ async function initMongo() {
     mongoDb.collection('notifications').createIndex({ id: 1 }, { unique: true }),
     mongoDb.collection('notifications').createIndex({ recipient_id: 1 }),
     mongoDb.collection('activity_logs').createIndex({ id: 1 }, { unique: true }),
+    mongoDb.collection('galaxy_creation_requests').createIndex({ id: 1 }, { unique: true }),
+    mongoDb.collection('galaxy_creation_requests').createIndex({ student_id: 1 }),
+    mongoDb.collection('galaxy_creation_requests').createIndex({ mentor_id: 1 }),
   ]);
 
   const seed = getSeedData();
@@ -1509,9 +1532,10 @@ const store = {
         };
       });
 
+      const isPreviewId = (id) => id === 'usr-preview-student' || id === 'usr-preview-teacher';
       const stats = {
-        total_students: users.filter((u) => u.role === 'student' && u.account_status === 'active').length,
-        total_teachers: users.filter((u) => u.role === 'teacher' && u.account_status === 'active').length,
+        total_students: users.filter((u) => u.role === 'student' && u.account_status === 'active' && !isPreviewId(u.id)).length,
+        total_teachers: users.filter((u) => u.role === 'teacher' && u.account_status === 'active' && !isPreviewId(u.id)).length,
         total_galaxies: galaxies.length,
         total_stars: starsRaw.length,
         total_supernovas: starsRaw.filter((s) => s.star_classification === 'Supernova').length,
@@ -1588,8 +1612,8 @@ const store = {
     `).all();
 
     const stats = {
-      total_students: sqliteDb.prepare("SELECT COUNT(*) as c FROM users WHERE role = 'student' AND account_status = 'active'").get().c,
-      total_teachers: sqliteDb.prepare("SELECT COUNT(*) as c FROM users WHERE role = 'teacher' AND account_status = 'active'").get().c,
+      total_students: sqliteDb.prepare("SELECT COUNT(*) as c FROM users WHERE role = 'student' AND account_status = 'active' AND id NOT IN ('usr-preview-student', 'usr-preview-teacher')").get().c,
+      total_teachers: sqliteDb.prepare("SELECT COUNT(*) as c FROM users WHERE role = 'teacher' AND account_status = 'active' AND id NOT IN ('usr-preview-student', 'usr-preview-teacher')").get().c,
       total_galaxies: sqliteDb.prepare("SELECT COUNT(*) as c FROM galaxies WHERE status = 'active'").get().c,
       total_stars: sqliteDb.prepare('SELECT COUNT(*) as c FROM stars').get().c,
       total_supernovas: sqliteDb.prepare("SELECT COUNT(*) as c FROM stars WHERE star_classification = 'Supernova'").get().c,
@@ -2428,7 +2452,7 @@ const store = {
       const galMap = new Map(galaxies.map((g) => [g.id, g]));
 
       const teachers = users
-        .filter((u) => u.role === 'teacher')
+        .filter((u) => u.role === 'teacher' && u.id !== 'usr-preview-teacher')
         .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
         .map((u) => ({
           id: u.id, name: u.name, email: u.email, role: u.role, teacher_code: u.teacher_code,
@@ -2440,7 +2464,7 @@ const store = {
         }));
 
       const students = users
-        .filter((u) => u.role === 'student')
+        .filter((u) => u.role === 'student' && u.id !== 'usr-preview-student')
         .sort((a, b) => a.name.localeCompare(b.name))
         .map((u) => {
           const uStars = stars.filter((s) => s.student_id === u.id);
@@ -2465,14 +2489,14 @@ const store = {
       SELECT u.id, u.name, u.email, u.role, u.teacher_code, u.department, u.avatar_color, u.account_status, COALESCE(u.full_access, 0) as full_access, u.is_sample, u.created_at,
         (SELECT GROUP_CONCAT(g.name, ', ') FROM galaxies g WHERE g.teacher_id = u.id) as assigned_galaxies,
         (SELECT COUNT(*) FROM missions m WHERE m.reviewer_id = u.id) as reviews_completed
-      FROM users u WHERE u.role = 'teacher' ORDER BY u.created_at DESC
+      FROM users u WHERE u.role = 'teacher' AND u.id != 'usr-preview-teacher' ORDER BY u.created_at DESC
     `).all();
     const students = sqliteDb.prepare(`
       SELECT u.id, u.name, u.email, u.role, u.grade, u.section, u.bio, u.avatar_color, u.account_status, u.created_by, u.is_sample, u.created_at,
         (SELECT COUNT(*) FROM stars s WHERE s.student_id = u.id) as star_count,
         (SELECT COUNT(*) FROM missions m WHERE m.student_id = u.id) as mission_count,
         (SELECT COALESCE(SUM(s.stellar_energy), 0) FROM stars s WHERE s.student_id = u.id) as total_sparks_received
-      FROM users u WHERE u.role = 'student' ORDER BY u.name ASC
+      FROM users u WHERE u.role = 'student' AND u.id != 'usr-preview-student' ORDER BY u.name ASC
     `).all();
     const memRows = sqliteDb.prepare(`
       SELECT gm.student_id, gm.galaxy_id, g.name as galaxy_name
@@ -2690,6 +2714,248 @@ const store = {
       sqliteDb.prepare('DELETE FROM stars WHERE mission_id = ?').run(missionId);
       sqliteDb.prepare('DELETE FROM missions WHERE id = ?').run(missionId);
     }
+  },
+
+  async ensureSamplePreviewAccount(role) {
+    await init();
+    const isTeacher = role === 'teacher';
+    const id = isTeacher ? 'usr-preview-teacher' : 'usr-preview-student';
+    const existing = await this.getFullUserById(id);
+    if (existing) {
+      if (existing.account_status !== 'active') {
+        await this.updateUserAdmin(id, { account_status: 'active' });
+      }
+      return pickSafeUser({ ...existing, account_status: 'active' });
+    }
+
+    const doc = isTeacher
+      ? {
+          id,
+          name: 'Sample Teacher (Preview)',
+          email: 'sample.teacher@raksomniverse.edu',
+          password_hash: hashPassword(crypto.randomBytes(16).toString('hex')),
+          role: 'teacher',
+          teacher_code: 'TCH-PREVIEW',
+          department: 'STEM & Innovation',
+          grade: null,
+          section: null,
+          bio: 'Sample Galaxy Mentor account used by Administrators to preview teacher access controls and workflows.',
+          avatar_color: '#8855FF',
+          account_status: 'active',
+          created_by: 'usr-admin-1',
+          full_access: 0,
+          tutorial_seen: 1,
+          is_sample: 2,
+          created_at: nowIso(),
+        }
+      : {
+          id,
+          name: 'Sample Student (Preview)',
+          email: 'sample.student@raksomniverse.edu',
+          password_hash: hashPassword(crypto.randomBytes(16).toString('hex')),
+          role: 'student',
+          teacher_code: null,
+          department: null,
+          grade: 'Grade 11',
+          section: 'A (Cambridge AS)',
+          bio: 'Sample Student Explorer account used by Administrators to preview student access controls and portals.',
+          avatar_color: '#48DFFF',
+          account_status: 'active',
+          created_by: 'usr-admin-1',
+          full_access: 0,
+          tutorial_seen: 1,
+          is_sample: 2,
+          created_at: nowIso(),
+        };
+
+    if (storageMode === 'mongodb') {
+      await mongoDb.collection('users').insertOne({ ...doc });
+      if (!isTeacher) {
+        const firstGal = await mongoDb.collection('galaxies').findOne({ status: 'active' });
+        if (firstGal) {
+          await mongoDb.collection('galaxy_members').updateOne(
+            { student_id: id, galaxy_id: firstGal.id },
+            { $set: { membership_status: 'active', joined_at: nowIso() } },
+            { upsert: true }
+          );
+        }
+      }
+      return pickSafeUser(doc);
+    }
+
+    sqliteDb.prepare(`
+      INSERT INTO users (id, name, email, password_hash, role, teacher_code, department, grade, section, bio, avatar_color, account_status, created_by, full_access, tutorial_seen, is_sample)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, 0, 1, 2)
+    `).run(doc.id, doc.name, doc.email, doc.password_hash, doc.role, doc.teacher_code, doc.department, doc.grade, doc.section, doc.bio, doc.avatar_color, doc.created_by);
+    if (!isTeacher) {
+      const firstGal = sqliteDb.prepare("SELECT id FROM galaxies WHERE status = 'active' ORDER BY created_at ASC LIMIT 1").get();
+      if (firstGal) {
+        sqliteDb.prepare("INSERT OR IGNORE INTO galaxy_members (student_id, galaxy_id, membership_status) VALUES (?, ?, 'active')").run(id, firstGal.id);
+      }
+    }
+    return pickSafeUser(doc);
+  },
+
+  async listMentors() {
+    await init();
+    if (storageMode === 'mongodb') {
+      const list = await mongoDb.collection('users')
+        .find({ role: { $in: ['teacher', 'admin'] }, account_status: 'active', id: { $ne: 'usr-preview-teacher' } })
+        .toArray();
+      return list
+        .sort((a, b) => (a.role === 'teacher' ? 0 : 1) - (b.role === 'teacher' ? 0 : 1) || a.name.localeCompare(b.name))
+        .map((u) => ({
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          role: u.role,
+          department: u.department || (u.role === 'admin' ? 'Universe Administration' : 'Faculty Mentor'),
+          teacher_code: u.teacher_code || null,
+        }));
+    }
+    return sqliteDb.prepare(`
+      SELECT id, name, email, role, COALESCE(department, CASE WHEN role = 'admin' THEN 'Universe Administration' ELSE 'Faculty Mentor' END) as department, teacher_code
+      FROM users
+      WHERE role IN ('teacher', 'admin') AND account_status = 'active' AND id != 'usr-preview-teacher'
+      ORDER BY CASE role WHEN 'teacher' THEN 0 ELSE 1 END, name ASC
+    `).all();
+  },
+
+  async createGalaxyCreationRequest(body, currentUser) {
+    await init();
+    const id = 'greq-' + crypto.randomBytes(5).toString('hex');
+    const validVisuals = ['spiral', 'nebula', 'orbital', 'cluster'];
+    const visualType = validVisuals.includes(body.visual_type) ? body.visual_type : 'spiral';
+    const doc = {
+      id,
+      student_id: currentUser.id,
+      mentor_id: body.mentor_id,
+      name: body.name.trim(),
+      category: body.category.trim(),
+      description: body.description.trim(),
+      objectives: (body.objectives || '').trim() || 'Collaborate on student-led projects and research.',
+      grade_eligibility: (body.grade_eligibility || 'Grades 8 - 12').trim(),
+      meeting_info: (body.meeting_info || 'Fridays, 15:30 IST • Innovation Wing').trim(),
+      visual_type: visualType,
+      accent_color: body.accent_color || '#4A7DFF',
+      status: 'Pending',
+      mentor_feedback: null,
+      created_galaxy_id: null,
+      created_at: nowIso(),
+      reviewed_at: null,
+    };
+    if (storageMode === 'mongodb') {
+      await mongoDb.collection('galaxy_creation_requests').insertOne({ ...doc });
+      return doc;
+    }
+    sqliteDb.prepare(`
+      INSERT INTO galaxy_creation_requests (id, student_id, mentor_id, name, category, description, objectives, grade_eligibility, meeting_info, visual_type, accent_color, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
+    `).run(doc.id, doc.student_id, doc.mentor_id, doc.name, doc.category, doc.description, doc.objectives, doc.grade_eligibility, doc.meeting_info, doc.visual_type, doc.accent_color);
+    return sqliteDb.prepare('SELECT * FROM galaxy_creation_requests WHERE id = ?').get(id);
+  },
+
+  async getGalaxyCreationRequestById(id) {
+    await init();
+    if (storageMode === 'mongodb') {
+      return stripMongoId(await mongoDb.collection('galaxy_creation_requests').findOne({ id }));
+    }
+    return sqliteDb.prepare('SELECT * FROM galaxy_creation_requests WHERE id = ?').get(id);
+  },
+
+  async getGalaxyCreationRequests(currentUser) {
+    await init();
+    if (storageMode === 'mongodb') {
+      const [reqs, users] = await Promise.all([
+        mongoDb.collection('galaxy_creation_requests').find({}).sort({ created_at: -1 }).toArray(),
+        mongoDb.collection('users').find({}).toArray(),
+      ]);
+      const userMap = new Map(users.map((u) => [u.id, u]));
+      let filtered = reqs;
+      if (currentUser.role === 'student') {
+        filtered = reqs.filter((r) => r.student_id === currentUser.id);
+      } else if (currentUser.role === 'teacher' && !currentUser.full_access) {
+        filtered = reqs.filter((r) => r.mentor_id === currentUser.id);
+      }
+      return filtered.map((r) => {
+        const stu = userMap.get(r.student_id) || {};
+        const men = userMap.get(r.mentor_id) || {};
+        return {
+          ...stripMongoId(r),
+          student_name: stu.name || 'Student',
+          student_email: stu.email || '',
+          student_grade: stu.grade || '',
+          mentor_name: men.name || 'Mentor',
+          mentor_department: men.department || '',
+        };
+      });
+    }
+    const baseSql = `
+      SELECT r.*, stu.name as student_name, stu.email as student_email, stu.grade as student_grade,
+        men.name as mentor_name, men.department as mentor_department
+      FROM galaxy_creation_requests r
+      JOIN users stu ON r.student_id = stu.id
+      JOIN users men ON r.mentor_id = men.id
+    `;
+    if (currentUser.role === 'student') {
+      return sqliteDb.prepare(`${baseSql} WHERE r.student_id = ? ORDER BY r.created_at DESC`).all(currentUser.id);
+    }
+    if (currentUser.role === 'teacher' && !currentUser.full_access) {
+      return sqliteDb.prepare(`${baseSql} WHERE r.mentor_id = ? ORDER BY CASE WHEN r.status = 'Pending' THEN 0 ELSE 1 END, r.created_at DESC`).all(currentUser.id);
+    }
+    return sqliteDb.prepare(`${baseSql} ORDER BY CASE WHEN r.status = 'Pending' THEN 0 ELSE 1 END, r.created_at DESC`).all();
+  },
+
+  async reviewGalaxyCreationRequest(request, action, feedback, reviewerUser) {
+    await init();
+    const isApprove = action === 'approve';
+    const nextStatus = isApprove ? 'Approved' : 'Rejected';
+    let createdGalaxy = null;
+
+    if (isApprove) {
+      createdGalaxy = await this.createGalaxy(
+        {
+          name: request.name,
+          category: request.category,
+          description: request.description,
+          objectives: request.objectives,
+          grade_eligibility: request.grade_eligibility,
+          meeting_info: request.meeting_info,
+          visual_type: request.visual_type,
+          accent_color: request.accent_color,
+          teacher_id: request.mentor_id,
+        },
+        { ...reviewerUser, role: 'admin' }
+      );
+      await this.processMembershipRequest(createdGalaxy.id, request.student_id, 'approve');
+    }
+
+    const cleanFeedback = (feedback || '').trim() || (isApprove ? 'Approved and chartered into the Omniverse.' : 'Not approved at this time.');
+    const reviewedAt = nowIso();
+
+    if (storageMode === 'mongodb') {
+      await mongoDb.collection('galaxy_creation_requests').updateOne(
+        { id: request.id },
+        {
+          $set: {
+            status: nextStatus,
+            mentor_feedback: cleanFeedback,
+            created_galaxy_id: createdGalaxy ? createdGalaxy.id : null,
+            reviewed_at: reviewedAt,
+          },
+        }
+      );
+      const updated = stripMongoId(await mongoDb.collection('galaxy_creation_requests').findOne({ id: request.id }));
+      return { request: updated, galaxy: createdGalaxy };
+    }
+
+    sqliteDb.prepare(`
+      UPDATE galaxy_creation_requests
+      SET status = ?, mentor_feedback = ?, created_galaxy_id = ?, reviewed_at = ?
+      WHERE id = ?
+    `).run(nextStatus, cleanFeedback, createdGalaxy ? createdGalaxy.id : null, reviewedAt, request.id);
+    const updated = sqliteDb.prepare('SELECT * FROM galaxy_creation_requests WHERE id = ?').get(request.id);
+    return { request: updated, galaxy: createdGalaxy };
   },
 };
 

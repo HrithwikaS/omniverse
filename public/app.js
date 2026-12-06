@@ -44,6 +44,9 @@
     notifications: [],
     adminData: { teachers: [], students: [], logs: [] },
     membershipRequests: [],
+    mentors: [],
+    galaxyCreationRequests: [],
+    isAdminPreview: false,
 
     mapMode: 'universe',
     activeGalaxy: null,
@@ -255,9 +258,14 @@
       headers['X-Omniverse-User'] = storedUserId;
     }
     const res = await fetch(path, { ...options, headers });
-    const data = await res.json().catch(() => ({}));
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    const isJson = contentType.includes('application/json');
+    const data = isJson ? await res.json().catch(() => ({})) : {};
     if (!res.ok) {
       throw new Error(data.error || `Request failed (${res.status})`);
+    }
+    if (!isJson) {
+      throw new Error('Server returned HTML instead of JSON. Restart your running Node server (node server.js) so the latest API routes are loaded.');
     }
     return data;
   }
@@ -336,11 +344,13 @@
         state.user = authData.user;
         state.demoUsers = authData.demoUsers || [];
         state.unreadCount = authData.unreadCount || 0;
+        state.isAdminPreview = !!authData.isAdminPreview;
 
         if (!state.user || state.user.id !== localStorage.getItem('omniverse_user_id')) {
           localStorage.removeItem('omniverse_logged_in');
           localStorage.removeItem('omniverse_user_id');
           state.user = null;
+          state.isAdminPreview = false;
           openAuthModal({ mandatory: true });
         } else {
           await refreshUniverseData();
@@ -389,12 +399,16 @@
   }
 
   async function refreshUniverseData() {
-    const [univ, msnData] = await Promise.all([
+    const [univ, msnData, mentorData, galReqData] = await Promise.all([
       api('/api/universe'),
       api('/api/missions').catch(() => ({ missions: [] })),
+      api('/api/mentors').catch(() => ({ mentors: [] })),
+      api('/api/galaxy-requests').catch(() => ({ requests: [] })),
     ]);
     state.universe = univ;
     state.missions = msnData.missions || [];
+    state.mentors = mentorData.mentors || [];
+    state.galaxyCreationRequests = galReqData.requests || [];
 
     if (state.user && (state.user.role === 'admin' || state.user.role === 'teacher')) {
       const [adm, reqData] = await Promise.all([
@@ -413,6 +427,53 @@
         stars: state.universe.stars,
         constellations: state.universe.constellations,
       });
+    }
+  }
+
+  async function enterAdminPreview(role) {
+    try {
+      const data = await api('/api/admin/preview', {
+        method: 'POST',
+        body: JSON.stringify({ role }),
+      });
+      if (!data || !data.user || !data.user.id) {
+        throw new Error('Could not load sample preview account. Restart your Node server (node server.js) and try again.');
+      }
+      state.user = data.user;
+      state.isAdminPreview = true;
+      localStorage.setItem('omniverse_logged_in', '1');
+      localStorage.setItem('omniverse_user_id', data.user.id);
+      const authMe = await api('/api/auth/me').catch(() => ({}));
+      state.unreadCount = authMe.unreadCount || 0;
+      await refreshUniverseData();
+      navigate('/cosmic-map');
+      showToast(
+        `Previewing ${role === 'teacher' ? 'Sample Teacher' : 'Sample Student'}`,
+        'Use "Return to Admin" in the top bar anytime to switch back.',
+        'gold'
+      );
+    } catch (err) {
+      showToast('Preview Error', err.message, 'error');
+    }
+  }
+
+  async function exitAdminPreview() {
+    try {
+      const data = await api('/api/admin/exit-preview', { method: 'POST' });
+      if (!data || !data.user || !data.user.id) {
+        throw new Error('Could not restore Admin session. Please sign in again.');
+      }
+      state.user = data.user;
+      state.isAdminPreview = false;
+      localStorage.setItem('omniverse_logged_in', '1');
+      localStorage.setItem('omniverse_user_id', data.user.id);
+      const authMe = await api('/api/auth/me').catch(() => ({}));
+      state.unreadCount = authMe.unreadCount || 0;
+      await refreshUniverseData();
+      navigate('/student');
+      showToast('Returned to Admin', `Restored Administrator session (${state.user.name}).`, 'success');
+    } catch (err) {
+      showToast('Error', err.message, 'error');
     }
   }
 
@@ -505,9 +566,13 @@
       .join('')
       .toUpperCase();
 
+    const pendingGalaxyReqs = (state.galaxyCreationRequests || []).filter((r) => r.status === 'Pending').length;
     const coreNav = [
       { path: '/cosmic-map', icon: ICONS.map, label: 'Cosmic Map', badge: `${state.universe.galaxies.length}` },
       { path: '/missions', icon: ICONS.mission, label: 'Mission Control', badge: pendingCount && (u.role === 'admin' || u.role === 'teacher') ? `${pendingCount}` : null },
+      ...(u.role === 'student'
+        ? [{ path: '/galaxy-requests', icon: ICONS.galaxy, label: 'Galaxy Requests', badge: pendingGalaxyReqs ? `${pendingGalaxyReqs}` : null }]
+        : []),
       { path: '/comets', icon: ICONS.comet, label: 'Comets', badge: `${state.universe.comets.length}` },
       { path: '/cosmo', icon: ICONS.cosmo, label: 'Cosmo', badge: null },
       { path: '/student', icon: ICONS.profile, label: 'My Profile', badge: null },
@@ -519,6 +584,7 @@
             { path: '/teacher', tab: 'mission-control', icon: ICONS.mission, label: 'Review Submissions', badge: pendingCount ? `${pendingCount}` : null },
             { path: '/teacher', tab: 'galaxy-studio', icon: ICONS.galaxy, label: 'Galaxy Studio', badge: null },
             { path: '/teacher', tab: 'active-galaxies', icon: ICONS.map, label: 'Active Galaxies', badge: `${state.universe.galaxies.length}` },
+            { path: '/teacher', tab: 'galaxy-requests', icon: ICONS.galaxy, label: 'Galaxy Requests', badge: pendingGalaxyReqs ? `${pendingGalaxyReqs}` : null },
             { path: '/teacher', tab: 'constellation-creator', icon: ICONS.constellation, label: 'Constellations', badge: null },
             { path: '/teacher', tab: 'students', icon: ICONS.students, label: 'Students', badge: null },
           ]
@@ -660,6 +726,7 @@
     } else {
       const labelMap = {
         '/missions': 'Mission Control',
+        '/galaxy-requests': 'Galaxy Request Portal',
         '/comets': 'Comets',
         '/cosmo': 'Cosmo',
         '/student': 'Explorer Profile',
@@ -683,6 +750,13 @@
       </div>
 
       <div class="topbar-actions">
+        ${
+          state.isAdminPreview
+            ? `<button class="btn btn-gold btn-sm" id="exit-admin-preview-btn" title="Exit sample role preview and return to Admin">
+                Exit ${state.user.role === 'teacher' ? 'Teacher' : 'Student'} Preview · Return to Admin
+              </button>`
+            : ''
+        }
         <div class="search-trigger" id="global-search-btn">
           ${ICONS.search}
           <span>Search galaxies, stars, constellations...</span>
@@ -708,6 +782,11 @@
       });
     });
 
+    const exitPreviewBtn = document.getElementById('exit-admin-preview-btn');
+    if (exitPreviewBtn) {
+      exitPreviewBtn.addEventListener('click', exitAdminPreview);
+    }
+
     document.getElementById('global-search-btn').addEventListener('click', openSearchPalette);
     document.getElementById('notif-toggle-btn').addEventListener('click', toggleNotificationDrawer);
     document.getElementById('logout-btn').addEventListener('click', async () => {
@@ -715,6 +794,7 @@
       localStorage.removeItem('omniverse_user_id');
       await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
       state.user = null;
+      state.isAdminPreview = false;
       openAuthModal({ mandatory: true });
     });
   }
@@ -729,6 +809,8 @@
       renderCosmicMapView(root);
     } else if (state.route === '/missions') {
       renderMissionsView(root);
+    } else if (state.route === '/galaxy-requests') {
+      renderGalaxyRequestPortal(root);
     } else if (state.route === '/comets') {
       renderCometsView(root);
     } else if (state.route === '/cosmo') {
@@ -2697,8 +2779,9 @@
               ${metaParts.map((p) => `<span class="badge badge-young">${escapeHtml(p)}</span>`).join('')}
             </div>
           </div>
-          <div style="display:flex; gap:10px;">
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button class="btn btn-ghost" id="stu-explore-map-btn">Cosmic Map</button>
+            ${u.role === 'student' ? `<button class="btn btn-cyan" id="stu-req-galaxy-btn">Request a Galaxy</button>` : ''}
             <button class="btn btn-primary" id="stu-launch-msn-btn">Mission Control</button>
           </div>
         </div>
@@ -2787,35 +2870,69 @@
           </div>
         </div>
 
-        <div class="cosmic-card" style="margin-top:20px; max-width:560px;">
-          <h3 style="font-size:17px; font-weight:600; margin-bottom:6px;">Account Security — Change Password</h3>
-          <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:14px;">
-            Update your account password. New teacher accounts start with temporary password <code>raks123</code>.
-          </p>
-          <form id="change-password-form">
-            <div class="form-group">
-              <label class="form-label">Current Password</label>
-              <input type="password" class="form-input" id="prof-cur-pwd" placeholder="Enter current password" required />
-            </div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label class="form-label">New Password</label>
-                <input type="password" class="form-input" id="prof-new-pwd" placeholder="Min 4 characters" required />
+        <div class="${u.role === 'admin' ? 'grid-2' : ''}" style="margin-top:20px; ${u.role === 'admin' ? '' : 'max-width:560px;'}">
+          ${
+            u.role === 'admin'
+              ? `
+          <div class="cosmic-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:16px;">
+            <div>
+              <div style="font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.12em; color:var(--accent-amber); text-transform:uppercase; margin-bottom:6px;">
+                ADMIN PERSPECTIVE PREVIEW
               </div>
-              <div class="form-group">
-                <label class="form-label">Confirm New Password</label>
-                <input type="password" class="form-input" id="prof-conf-pwd" placeholder="Re-enter new password" required />
-              </div>
+              <h3 style="font-size:17px; font-weight:600; margin-bottom:6px;">Preview Sample Accounts</h3>
+              <p style="font-size:12.5px; color:var(--text-secondary); line-height:1.55;">
+                Switch into a sample Student Explorer or sample Teacher Mentor account to inspect how the Omniverse looks, which portals are visible, and which access controls apply from each role's perspective. A <strong>Return to Admin</strong> button stays pinned in the top bar while previewing.
+              </p>
             </div>
-            <button type="submit" class="btn btn-primary">Update Password</button>
-          </form>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <button type="button" class="btn btn-cyan" id="preview-sample-student-btn" style="width:100%;">
+                View Sample Student Account
+              </button>
+              <button type="button" class="btn btn-gold" id="preview-sample-teacher-btn" style="width:100%;">
+                View Sample Teacher Account
+              </button>
+            </div>
+          </div>
+          `
+              : ''
+          }
+          <div class="cosmic-card">
+            <h3 style="font-size:17px; font-weight:600; margin-bottom:6px;">Account Security — Change Password</h3>
+            <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:14px;">
+              Update your account password. New teacher accounts start with temporary password <code>raks123</code>.
+            </p>
+            <form id="change-password-form">
+              <div class="form-group">
+                <label class="form-label">Current Password</label>
+                <input type="password" class="form-input" id="prof-cur-pwd" placeholder="Enter current password" required />
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">New Password</label>
+                  <input type="password" class="form-input" id="prof-new-pwd" placeholder="Min 4 characters" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Confirm New Password</label>
+                  <input type="password" class="form-input" id="prof-conf-pwd" placeholder="Re-enter new password" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Update Password</button>
+            </form>
+          </div>
         </div>
       </div>
     `;
 
     document.getElementById('stu-explore-map-btn').addEventListener('click', () => navigate('/cosmic-map'));
+    const reqGalBtn = document.getElementById('stu-req-galaxy-btn');
+    if (reqGalBtn) reqGalBtn.addEventListener('click', () => navigate('/galaxy-requests'));
     const msnBtn = document.getElementById('stu-launch-msn-btn');
     if (msnBtn) msnBtn.addEventListener('click', () => navigate('/missions'));
+
+    const previewStuBtn = document.getElementById('preview-sample-student-btn');
+    if (previewStuBtn) previewStuBtn.addEventListener('click', () => enterAdminPreview('student'));
+    const previewTchBtn = document.getElementById('preview-sample-teacher-btn');
+    if (previewTchBtn) previewTchBtn.addEventListener('click', () => enterAdminPreview('teacher'));
 
     const chgPwdForm = document.getElementById('change-password-form');
     if (chgPwdForm) {
@@ -2864,6 +2981,196 @@
   }
 
   // ===========================================================================
+  // 5B. STUDENT GALAXY REQUEST PORTAL (/galaxy-requests)
+  // ===========================================================================
+  function renderGalaxyRequestPortal(root) {
+    const mentors = state.mentors || [];
+    const requests = state.galaxyCreationRequests || [];
+
+    root.innerHTML = `
+      <div class="page-wrap">
+        <div class="page-hero">
+          <div>
+            <div class="hero-eyebrow">GALAXY REQUEST PORTAL</div>
+            <h1 class="hero-title">Request a New Galaxy</h1>
+            <p class="hero-desc">Have an idea for a new club or subject galaxy? Propose it to a mentor of your choice. Once approved, it launches onto the Cosmic Map with your chosen mentor as Galaxy Head.</p>
+          </div>
+          <button class="btn btn-ghost" id="greq-back-map-btn">Back to Cosmic Map</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="cosmic-card">
+            <h3 style="font-size:17.5px; font-weight:600; margin-bottom:14px;">Submit a Galaxy Proposal</h3>
+            <form id="galaxy-request-form">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Proposed Galaxy Name *</label>
+                  <input type="text" class="form-input" id="greq-name" placeholder="e.g., Astrophysics & Optics Galaxy" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Category / Discipline *</label>
+                  <input type="text" class="form-input" id="greq-cat" placeholder="e.g., Space Science, Debate, Music" required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Choose Mentor *</label>
+                <select class="form-select" id="greq-mentor" required>
+                  ${
+                    mentors.length === 0
+                      ? `<option value="">No mentors available yet</option>`
+                      : mentors
+                          .map(
+                            (m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} · ${escapeHtml(m.department || (m.role === 'admin' ? 'Administration' : 'Faculty Mentor'))}</option>`
+                          )
+                          .join('')
+                  }
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Galaxy Vision &amp; Description *</label>
+                <textarea class="form-textarea" id="greq-desc" placeholder="Describe what students will explore, build, or create in this galaxy..." required></textarea>
+              </div>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Key Objectives</label>
+                  <input type="text" class="form-input" id="greq-obj" placeholder="e.g., Weekly workshops & term showcase" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Grade Eligibility</label>
+                  <input type="text" class="form-input" id="greq-grades" value="Grades 8 - 12" />
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Suggested Meeting Schedule</label>
+                  <input type="text" class="form-input" id="greq-meet" placeholder="e.g., Thursdays, 15:45 IST · Studio" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Celestial Morphology</label>
+                  <select class="form-select" id="greq-visual">
+                    <option value="spiral">Spiral Formation</option>
+                    <option value="nebula">Nebula Cloud</option>
+                    <option value="orbital">Orbital System</option>
+                    <option value="cluster">Star Cluster</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Accent Colour</label>
+                <input type="color" class="form-input" id="greq-color" value="#48DFFF" style="height:40px; padding:4px; max-width:140px;" />
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;" ${mentors.length === 0 ? 'disabled' : ''}>
+                Submit Galaxy Request to Mentor
+              </button>
+            </form>
+          </div>
+
+          <div class="cosmic-card">
+            <h3 style="font-size:17.5px; font-weight:600; margin-bottom:14px;">My Galaxy Requests (${requests.length})</h3>
+            ${
+              requests.length === 0
+                ? `<div style="color:var(--text-secondary); font-size:13px; padding:24px 0;">You haven't submitted any galaxy requests yet. Use the form to propose a new galaxy to a mentor!</div>`
+                : `<div style="display:flex; flex-direction:column; gap:12px;">
+                    ${requests
+                      .map((r) => {
+                        const statusClass =
+                          r.status === 'Approved' ? 'status-Approved' : r.status === 'Rejected' ? 'status-Rejected' : 'status-Submitted';
+                        return `
+                      <div style="padding:14px 16px; border-radius:12px; background:rgba(2,4,10,0.6); border:1px solid var(--border-subtle);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                          <span class="status-pill ${statusClass}">${escapeHtml(r.status)}</span>
+                          <span style="font-size:11.5px; color:var(--text-muted);">${new Date(r.created_at).toLocaleDateString()}</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                          <span style="width:9px; height:9px; border-radius:50%; background:${escapeHtml(r.accent_color || '#4A7DFF')}; flex-shrink:0;"></span>
+                          <h4 style="font-size:15.5px; font-weight:600;">${escapeHtml(r.name)}</h4>
+                        </div>
+                        <div style="font-size:11.5px; color:var(--accent-ice); margin-bottom:6px;">
+                          ${escapeHtml(r.category)} · Mentor: ${escapeHtml(r.mentor_name || 'Assigned Mentor')}
+                        </div>
+                        <p style="font-size:12.5px; color:var(--text-secondary); line-height:1.5; margin-bottom:8px;">${escapeHtml(r.description)}</p>
+                        ${
+                          r.mentor_feedback
+                            ? `<div style="padding:8px 10px; border-radius:8px; background:rgba(9,17,36,0.8); border-left:2px solid ${r.status === 'Approved' ? '#38B2AC' : '#E06C75'}; font-size:12px; color:var(--text-secondary); margin-bottom:8px;">
+                                <strong style="color:var(--text-primary);">Mentor Note:</strong> "${escapeHtml(r.mentor_feedback)}"
+                              </div>`
+                            : ''
+                        }
+                        ${
+                          r.status === 'Approved' && r.created_galaxy_id
+                            ? `<button class="btn btn-cyan btn-sm" data-open-approved-gal="${escapeHtml(r.created_galaxy_id)}">Open Galaxy on Map</button>`
+                            : ''
+                        }
+                      </div>
+                    `;
+                      })
+                      .join('')}
+                  </div>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('greq-back-map-btn').addEventListener('click', () => navigate('/cosmic-map'));
+
+    root.querySelectorAll('[data-open-approved-gal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navigate('/cosmic-map', `galaxy=${btn.getAttribute('data-open-approved-gal')}`);
+      });
+    });
+
+    const form = document.getElementById('galaxy-request-form');
+    if (form) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('greq-name').value.trim();
+        const category = document.getElementById('greq-cat').value.trim();
+        const mentor_id = document.getElementById('greq-mentor').value;
+        const description = document.getElementById('greq-desc').value.trim();
+        const objectives = document.getElementById('greq-obj').value.trim();
+        const grade_eligibility = document.getElementById('greq-grades').value.trim();
+        const meeting_info = document.getElementById('greq-meet').value.trim();
+        const visual_type = document.getElementById('greq-visual').value;
+        const accent_color = document.getElementById('greq-color').value;
+
+        if (!name || !category || !mentor_id || !description) {
+          showToast('Missing Fields', 'Please fill in Galaxy Name, Category, Mentor, and Description.', 'error');
+          return;
+        }
+        try {
+          await api('/api/galaxy-requests', {
+            method: 'POST',
+            body: JSON.stringify({
+              name,
+              category,
+              mentor_id,
+              description,
+              objectives,
+              grade_eligibility,
+              meeting_info,
+              visual_type,
+              accent_color,
+            }),
+          });
+          await refreshUniverseData();
+          renderSidebar();
+          renderGalaxyRequestPortal(root);
+          showToast('Galaxy Request Submitted', `Sent "${name}" to your selected mentor for review.`, 'success');
+        } catch (err) {
+          showToast('Request Error', err.message, 'error');
+        }
+      });
+    }
+  }
+
+  // ===========================================================================
   // 6. TEACHER PORTAL (/teacher)
   // ===========================================================================
   function renderTeacherPortal(root) {
@@ -2880,6 +3187,7 @@
     }
 
     const pendingMissions = state.missions.filter((m) => m.status === 'Submitted' || m.status === 'Under Review');
+    const pendingGalReqs = (state.galaxyCreationRequests || []).filter((r) => r.status === 'Pending');
 
     root.innerHTML = `
       <div class="page-wrap">
@@ -2900,6 +3208,9 @@
           </button>
           <button class="tab-btn ${state.teacherTab === 'active-galaxies' ? 'active' : ''}" data-t-tab="active-galaxies">
             Active Galaxies (${state.universe.galaxies.length})
+          </button>
+          <button class="tab-btn ${state.teacherTab === 'galaxy-requests' ? 'active' : ''}" data-t-tab="galaxy-requests">
+            Galaxy Requests (${pendingGalReqs.length})
           </button>
           <button class="tab-btn ${state.teacherTab === 'constellation-creator' ? 'active' : ''}" data-t-tab="constellation-creator">
             Constellation Creator (${state.universe.constellations.length})
@@ -2931,6 +3242,8 @@
       renderTeacherGalaxyStudio(tabContainer);
     } else if (state.teacherTab === 'active-galaxies') {
       renderTeacherActiveGalaxies(tabContainer);
+    } else if (state.teacherTab === 'galaxy-requests') {
+      renderTeacherGalaxyCreationRequests(tabContainer);
     } else if (state.teacherTab === 'constellation-creator') {
       renderTeacherConstellationCreator(tabContainer);
     } else if (state.teacherTab === 'students') {
@@ -2938,6 +3251,98 @@
     } else if (state.teacherTab === 'requests') {
       renderTeacherMembershipRequests(tabContainer);
     }
+  }
+
+  function renderTeacherGalaxyCreationRequests(container) {
+    const reqs = state.galaxyCreationRequests || [];
+    container.innerHTML = `
+      <div class="cosmic-card">
+        <h3 style="font-size:17.5px; font-weight:600; margin-bottom:14px;">Student Galaxy Creation Requests (${reqs.length})</h3>
+        ${
+          reqs.length === 0
+            ? `<div style="color:var(--text-secondary); font-size:13px; padding:18px 0;">No galaxy creation requests assigned to you yet.</div>`
+            : `<div class="grid-2">
+                ${reqs
+                  .map((r) => {
+                    const statusClass =
+                      r.status === 'Approved' ? 'status-Approved' : r.status === 'Rejected' ? 'status-Rejected' : 'status-Submitted';
+                    return `
+                  <div class="cosmic-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+                    <div>
+                      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                        <span class="status-pill ${statusClass}">${escapeHtml(r.status)}</span>
+                        <span style="font-size:11.5px; color:var(--text-muted);">${new Date(r.created_at).toLocaleDateString()}</span>
+                      </div>
+                      <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                        <span style="width:10px; height:10px; border-radius:50%; background:${escapeHtml(r.accent_color || '#4A7DFF')}; flex-shrink:0;"></span>
+                        <h4 style="font-size:16.5px; font-weight:600;">${escapeHtml(r.name)}</h4>
+                      </div>
+                      <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
+                        Proposed by <strong style="color:var(--text-secondary);">${escapeHtml(r.student_name)}</strong> (${escapeHtml(r.student_grade || 'Student')}) · ${escapeHtml(r.category)} · Mentor: ${escapeHtml(r.mentor_name || '')}
+                      </div>
+                      <p style="font-size:13px; color:var(--text-secondary); line-height:1.55; margin-bottom:8px;">${escapeHtml(r.description)}</p>
+                      <div style="font-size:12px; color:var(--text-muted); display:flex; flex-direction:column; gap:3px;">
+                        <div><strong style="color:var(--text-secondary);">Objectives:</strong> ${escapeHtml(r.objectives || '—')}</div>
+                        <div><strong style="color:var(--text-secondary);">Eligibility:</strong> ${escapeHtml(r.grade_eligibility || 'Grades 8 - 12')} · ${escapeHtml(r.meeting_info || '')}</div>
+                      </div>
+                    </div>
+
+                    ${
+                      r.status === 'Pending'
+                        ? `<div style="border-top:1px solid var(--border-subtle); padding-top:12px;">
+                            <label class="form-label" style="margin-bottom:6px; display:block;">Mentor Feedback (Optional)</label>
+                            <input type="text" class="form-input" id="greq-fb-${r.id}" placeholder="Add a note for the student..." style="margin-bottom:10px; font-size:13px;" />
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                              <button class="btn btn-primary btn-sm" data-greq-id="${r.id}" data-greq-act="approve">Approve &amp; Create Galaxy</button>
+                              <button class="btn btn-danger btn-sm" data-greq-id="${r.id}" data-greq-act="reject">Reject</button>
+                            </div>
+                          </div>`
+                        : `<div style="border-top:1px solid var(--border-subtle); padding-top:10px; font-size:12px; color:var(--text-secondary);">
+                            ${r.mentor_feedback ? `<strong>Note:</strong> "${escapeHtml(r.mentor_feedback)}"` : ''}
+                            ${r.status === 'Approved' && r.created_galaxy_id ? `<div style="margin-top:8px;"><button class="btn btn-cyan btn-sm" data-fly-created-gal="${escapeHtml(r.created_galaxy_id)}">Open on Cosmic Map</button></div>` : ''}
+                          </div>`
+                    }
+                  </div>
+                `;
+                  })
+                  .join('')}
+              </div>`
+        }
+      </div>
+    `;
+
+    container.querySelectorAll('[data-fly-created-gal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navigate('/cosmic-map', `galaxy=${btn.getAttribute('data-fly-created-gal')}`);
+      });
+    });
+
+    container.querySelectorAll('[data-greq-act]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const reqId = btn.getAttribute('data-greq-id');
+        const action = btn.getAttribute('data-greq-act');
+        const fbEl = document.getElementById(`greq-fb-${reqId}`);
+        const feedback = fbEl ? fbEl.value.trim() : '';
+        try {
+          const res = await api(`/api/galaxy-requests/${reqId}/review`, {
+            method: 'POST',
+            body: JSON.stringify({ action, feedback }),
+          });
+          await refreshUniverseData();
+          renderSidebar();
+          renderTeacherPortal(document.getElementById('view-root'));
+          showToast(
+            action === 'approve' ? 'Galaxy Created!' : 'Request Declined',
+            action === 'approve' && res.galaxy
+              ? `"${res.galaxy.name}" (${res.galaxy.code}) is now live on the Cosmic Map.`
+              : 'Notified the student with your feedback.',
+            action === 'approve' ? 'success' : 'info'
+          );
+        } catch (err) {
+          showToast('Error', err.message, 'error');
+        }
+      });
+    });
   }
 
   function renderTeacherMembershipRequests(container) {
