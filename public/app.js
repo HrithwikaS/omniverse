@@ -933,7 +933,7 @@
           <div style="font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">
             DEEP SPACE OBSERVATORY
           </div>
-          <h2 style="display:flex; align-items:center; gap:9px; font-size:19px; font-weight:600; color:var(--text-primary); margin-bottom:8px;"><img src="/raks-logo.png" alt="RAKS" class="cosmic-inline-logo" /><span>Omniverse</span></h2>
+          <h2 style="display:flex; align-items:center; gap:9px; font-size:19px; font-weight:600; color:var(--text-primary); margin-bottom:8px;"><img src="/logo.webp" alt="RAKS" class="cosmic-inline-logo" /><span>Omniverse</span></h2>
           <p style="font-size:12.5px; color:var(--text-secondary); line-height:1.5; margin-bottom:12px;">
             Click any galaxy to zoom into its star system and explore student projects and constellations.
           </p>

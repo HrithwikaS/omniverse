@@ -777,7 +777,6 @@ h1, h2, h3, h4, .font-heading {
   height: 28px;
   width: auto;
   vertical-align: middle;
-  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.72)) drop-shadow(0 0 7px rgba(255, 255, 255, 0.45));
 }
 
 .map-hud-card {

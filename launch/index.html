@@ -1426,7 +1426,7 @@
       bottom: 22px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 14px;
       z-index: 38;
       pointer-events: none;
@@ -1920,7 +1920,6 @@
     </aside>
 
     <div class="map-bottom-bar">
-      <div class="galaxy-quick-dock" id="galaxy-quick-dock"></div>
       <div class="map-camera-controls">
         <button class="cam-btn" id="cam-zoom-in" type="button" title="Zoom In">+</button>
         <button class="cam-btn" id="cam-zoom-out" type="button" title="Zoom Out">−</button>
@@ -3664,6 +3663,7 @@
       const inspectorMeta = document.getElementById('inspector-meta');
 
       function renderHomeDock() {
+        if (!dockEl) return;
         dockEl.innerHTML = '';
         const allBtn = document.createElement('button');
         allBtn.className = 'dock-pill active';
@@ -3682,6 +3682,7 @@
       }
 
       function updateDockActive(activeId) {
+        if (!dockEl) return;
         dockEl.querySelectorAll('.dock-pill').forEach((btn) => {
           const id = btn.dataset.galId || null;
           btn.classList.toggle('active', id === activeId);
