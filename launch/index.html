@@ -2581,10 +2581,10 @@
 
         // Pre-build spiral galaxy sprites for all 4 club galaxies inside the spotlight focus box
         const tutSlots = [
-          { ox: -0.25, oy: -0.23 },
-          { ox: 0.25, oy: -0.23 },
-          { ox: -0.25, oy: 0.21 },
-          { ox: 0.25, oy: 0.21 }
+          { ox: -0.25, oy: -0.24 },
+          { ox: 0.25, oy: -0.24 },
+          { ox: -0.25, oy: 0.18 },
+          { ox: 0.25, oy: 0.18 }
         ];
         const tutGalaxies = LAUNCH_GALAXIES.map((g, idx) => ({
           ...g,
@@ -2619,7 +2619,7 @@
           const boxH = Math.min(vh * 0.62, 540);
           const cx = vw * 0.5;
           const cy = vh * 0.5 - 60;
-          const galRadius = Math.max(84, Math.min(boxW * 0.13, boxH * 0.20));
+          const galRadius = Math.max(72, Math.min(boxW * 0.115, boxH * 0.175));
 
           const pts = tutGalaxies.map((g, idx) => ({
             g,
@@ -3243,8 +3243,8 @@
           name: 'Elements',
           color: '#34D399',
           photoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg/960px-Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg',
-          pos: { x: -340, y: -135, z: 45 },
-          radius: 142,
+          pos: { x: -330, y: -145, z: 45 },
+          radius: 124,
           tilt: -0.26,
           description: 'Raks Pallikkoodam science and discovery club — exploring chemistry, physics, materials, sustainability, and natural systems.'
         },
@@ -3254,8 +3254,8 @@
           name: 'TechHub',
           color: '#48DFFF',
           photoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Messier51_sRGB.jpg/960px-Messier51_sRGB.jpg',
-          pos: { x: 340, y: -125, z: -45 },
-          radius: 142,
+          pos: { x: 330, y: -135, z: -45 },
+          radius: 124,
           tilt: 0.3,
           description: 'Raks Pallikkoodam technology and engineering club — building AI systems, robotics, software, and hardware prototypes.'
         },
@@ -3265,8 +3265,8 @@
           name: 'Poetry',
           color: '#C084FC',
           photoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/M101_hires_STScI-PRC2006-10a.jpg/960px-M101_hires_STScI-PRC2006-10a.jpg',
-          pos: { x: -320, y: 155, z: -40 },
-          radius: 142,
+          pos: { x: -310, y: 128, z: -40 },
+          radius: 124,
           tilt: 0.22,
           description: 'Raks Pallikkoodam poetry and literary arts club — weaving cosmic verse, spoken word, creative writing, and narrative worlds.'
         },
@@ -3276,8 +3276,8 @@
           name: 'Math',
           color: '#FFD477',
           photoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Andromeda_Galaxy_%28with_h-alpha%29.jpg/960px-Andromeda_Galaxy_%28with_h-alpha%29.jpg',
-          pos: { x: 320, y: 155, z: 45 },
-          radius: 142,
+          pos: { x: 310, y: 128, z: 45 },
+          radius: 124,
           tilt: -0.32,
           description: 'Raks Pallikkoodam mathematics and logic club — pure mathematics, geometry, algorithms, paradoxes, and quantitative discovery.'
         }
@@ -3594,7 +3594,7 @@
             g.birthAlpha += (1 - g.birthAlpha) * 0.085;
             g.spin += 0.0022;
 
-            const drawRadius = g.radius * p.scale * 1.64 * g.birthScale;
+            const drawRadius = g.radius * p.scale * 1.48 * g.birthScale;
             ctx.save();
             ctx.translate(p.x, p.y);
             ctx.globalCompositeOperation = 'screen';
@@ -3627,7 +3627,7 @@
             const tag = this.hudNodes.get(g.id);
             if (tag) {
               tag.style.left = `${p.x}px`;
-              tag.style.top = `${p.y + drawRadius * 0.68 + 10}px`;
+              tag.style.top = `${p.y + drawRadius * 0.62 + 8}px`;
               tag.style.opacity = String(g.birthAlpha);
             }
           }
