@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@400;500;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
   <style>
     :root {
       --bg-void: #000000;
@@ -110,14 +111,15 @@
     .intro-horizon-beam {
       position: absolute;
       width: 0%;
-      height: 1px;
-      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.88) 50%, transparent 100%);
-      box-shadow: 0 0 24px 2px rgba(255, 255, 255, 0.78);
+      height: 2px;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.9) 50%, transparent 100%);
+      box-shadow: 0 0 28px 3px rgba(255, 255, 255, 0.8);
     }
 
     #omniverse-intro.paused .intro-horizon-beam {
-      width: 34%;
-      opacity: 0.45;
+      width: 54%;
+      opacity: 0.52;
+      animation: none;
     }
 
     #omniverse-intro.playing .intro-horizon-beam {
@@ -126,9 +128,9 @@
     }
 
     @keyframes introBeamExpand {
-      0% { width: 34%; opacity: 0.45; }
-      28% { width: 82%; opacity: 1; }
-      76% { width: 94%; opacity: 0.48; }
+      0% { width: 54%; opacity: 0.52; }
+      28% { width: 88%; opacity: 1; }
+      76% { width: 96%; opacity: 0.5; }
       100% { width: 100%; opacity: 0; }
     }
 
@@ -136,7 +138,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 24px;
     }
 
     .raks-wordmark {
@@ -168,22 +170,23 @@
       gap: 0.32em;
       font-family: var(--font-display);
       font-weight: 800;
-      font-size: clamp(28px, 5.4vw, 68px);
+      font-size: clamp(44px, 7.6vw, 112px);
       color: #ffffff;
       text-transform: uppercase;
       white-space: nowrap;
       text-shadow:
-        0 0 12px rgba(255, 255, 255, 0.95),
-        0 0 32px rgba(255, 255, 255, 0.55),
-        0 0 70px rgba(142, 200, 246, 0.38);
+        0 0 16px rgba(255, 255, 255, 0.95),
+        0 0 42px rgba(255, 255, 255, 0.6),
+        0 0 90px rgba(142, 200, 246, 0.42);
     }
 
     /* Paused poised state before double-click */
     #omniverse-intro.paused .intro-title-main {
-      opacity: 0.92;
-      transform: scale(0.76);
-      letter-spacing: 0.14em;
-      filter: blur(0px) brightness(1.05);
+      opacity: 0.96;
+      transform: scale(0.95);
+      letter-spacing: 0.16em;
+      filter: blur(0px) brightness(1.08);
+      animation: none;
     }
 
     /* Active Among-Us style zoom-in animation */
@@ -193,53 +196,54 @@
 
     @keyframes amongUsZoomIn {
       0% {
-        opacity: 0.92;
-        transform: scale(0.76);
-        letter-spacing: 0.14em;
+        opacity: 0.96;
+        transform: scale(0.95);
+        letter-spacing: 0.16em;
         filter: blur(0px) brightness(1.1);
       }
       14% {
         opacity: 0.65;
-        transform: scale(0.22);
+        transform: scale(0.28);
         letter-spacing: 0.03em;
         filter: blur(6px) brightness(1.9);
       }
       34% {
         opacity: 1;
-        transform: scale(1.08);
+        transform: scale(1.1);
         letter-spacing: 0.2em;
         filter: blur(0px) brightness(1.4);
       }
       50% {
         opacity: 1;
-        transform: scale(1.0);
+        transform: scale(1.02);
         letter-spacing: 0.23em;
         filter: blur(0px) brightness(1.1);
       }
       84% {
         opacity: 1;
-        transform: scale(1.04);
-        letter-spacing: 0.27em;
+        transform: scale(1.06);
+        letter-spacing: 0.26em;
       }
       100% {
         opacity: 0;
-        transform: scale(1.22);
-        letter-spacing: 0.35em;
+        transform: scale(1.24);
+        letter-spacing: 0.34em;
         filter: blur(5px);
       }
     }
 
     .intro-subtitle-track {
       font-family: var(--font-mono);
-      font-size: clamp(10px, 1.2vw, 13px);
+      font-size: clamp(14px, 1.8vw, 22px);
       font-weight: 500;
-      color: rgba(255, 255, 255, 0.65);
-      letter-spacing: 0.55em;
+      color: rgba(255, 255, 255, 0.78);
+      letter-spacing: 0.56em;
       text-transform: uppercase;
     }
 
     #omniverse-intro.paused .intro-subtitle-track {
-      opacity: 0.62;
+      opacity: 0.78;
+      animation: none;
     }
 
     #omniverse-intro.playing .intro-subtitle-track {
@@ -603,23 +607,104 @@
       line-height: 1.55;
     }
 
-    /* Spotlight Ring & Popover (Upscaled slightly for stage visibility) */
+    /* Real Raks Omniverse copy overrides inside tutorial */
+    #tutorial-stage .tut-app-shell .cosmic-topbar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+    }
+    #tutorial-stage .tut-app-shell .nav-arrow-toggle {
+      position: absolute;
+      z-index: 25;
+      pointer-events: none;
+    }
+    #tutorial-stage .tut-missions-scroll {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      padding: 4px 12px 24px;
+    }
+    #tutorial-stage .tut-missions-scroll .page-wrap {
+      padding: 20px 28px 28px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    #tutorial-stage .tut-real-star-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(72, 223, 255, 0.16) 0%, rgba(10, 18, 36, 0.42) 48%, #000000 100%);
+      padding: 16px;
+    }
+    #tutorial-stage .tut-real-star-wrap .modal-panel {
+      position: relative;
+      z-index: 5;
+      max-width: 680px;
+      width: 100%;
+      max-height: calc(100vh - 104px);
+      overflow: hidden;
+      padding: 22px 24px;
+    }
+    #tutorial-stage .tut-real-const-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+    }
+    #tutorial-stage #tut-const-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #tutorial-stage .tut-map-bg-hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    /* Spotlight Ring & Popover (lighter dim so unfocused main app stays clearly visible) */
     .tour-spotlight-ring {
       position: fixed;
       z-index: 810;
       border-radius: 16px;
       box-shadow:
-        0 0 0 9999px rgba(0, 0, 0, 0.74),
-        0 0 0 1.5px rgba(255, 255, 255, 0.9),
+        0 0 0 9999px rgba(2, 6, 16, 0.34),
+        0 0 0 1.5px rgba(255, 255, 255, 0.92),
         0 0 36px 6px rgba(142, 200, 246, 0.62),
-        inset 0 0 20px rgba(255, 255, 255, 0.16);
+        inset 0 0 20px rgba(255, 255, 255, 0.14);
       pointer-events: none;
+      animation: launchTourRingPulse 2.4s ease-in-out infinite;
       transition:
         top 0.55s cubic-bezier(0.16, 1, 0.3, 1),
         left 0.55s cubic-bezier(0.16, 1, 0.3, 1),
         width 0.55s cubic-bezier(0.16, 1, 0.3, 1),
         height 0.55s cubic-bezier(0.16, 1, 0.3, 1),
         border-radius 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes launchTourRingPulse {
+      0%, 100% {
+        box-shadow:
+          0 0 0 9999px rgba(2, 6, 16, 0.34),
+          0 0 0 1.5px rgba(255, 255, 255, 0.88),
+          0 0 26px 4px rgba(142, 200, 246, 0.5),
+          inset 0 0 16px rgba(255, 255, 255, 0.12);
+      }
+      50% {
+        box-shadow:
+          0 0 0 9999px rgba(2, 6, 16, 0.34),
+          0 0 0 2px rgba(255, 255, 255, 1),
+          0 0 42px 8px rgba(142, 200, 246, 0.78),
+          inset 0 0 22px rgba(255, 255, 255, 0.22);
+      }
     }
 
     .tour-popover {
@@ -1435,85 +1520,296 @@
        ============================================================ -->
   <div id="tutorial-stage">
     <div class="tut-app-shell">
-      <header class="tut-topbar">
-        <div class="tut-crumb">
-          <span>Omniverse</span>
+      <!-- Exact copy of main Raks Omniverse floating nav arrow & topbar -->
+      <button class="nav-arrow-toggle" type="button" aria-label="Navigation">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+
+      <header class="cosmic-topbar">
+        <div class="breadcrumb-bar">
+          <span class="breadcrumb-crumb">Omniverse</span>
           <span>/</span>
-          <strong id="tut-topbar-crumb">Cosmic Map</strong>
+          <span class="breadcrumb-crumb current" id="tut-topbar-crumb">Cosmic Map</span>
         </div>
-        <div class="tut-top-center">RAKS OMNIVERSE · GUIDED TOUR</div>
-        <div style="width:120px;"></div>
+        <div class="topbar-welcome-neon">RAKS OMNIVERSE</div>
+        <div class="topbar-actions" style="padding-right:88px;">
+          <div class="search-trigger" style="min-width:190px;pointer-events:none;">
+            <span style="opacity:0.7;">⌕</span>
+            <span>Search universe...</span>
+          </div>
+          <div class="user-avatar">RO</div>
+        </div>
       </header>
 
-      <!-- Scene 1: 3D Cosmic Map (4 Club Galaxies) -->
+      <!-- Scene 1: 3D Cosmic Map (4 Club Galaxies + real main-app HUD) -->
       <section class="tut-scene active" id="tut-scene-map">
         <canvas id="tut-map-canvas"></canvas>
+        <div class="tut-map-bg-hud">
+          <div class="map-hud-top-left">
+            <div class="map-hud-card" style="width:290px;">
+              <div style="font-family:var(--font-mono);font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">DEEP SPACE OBSERVATORY</div>
+              <h2 style="font-size:18px;font-weight:600;color:var(--text-primary);margin-bottom:6px;">Omniverse</h2>
+              <p style="font-size:12px;color:var(--text-secondary);line-height:1.45;">Click any galaxy to zoom into its star system and explore student projects and constellations.</p>
+            </div>
+          </div>
+          <div class="map-hud-bottom">
+            <div class="galaxy-quick-dock">
+              <button class="dock-pill active" type="button"><span>All Galaxies (4)</span></button>
+              <button class="dock-pill" type="button"><span style="width:6px;height:6px;border-radius:50%;background:#34D399;"></span><span>Elements</span></button>
+              <button class="dock-pill" type="button"><span style="width:6px;height:6px;border-radius:50%;background:#48DFFF;"></span><span>TechHub</span></button>
+              <button class="dock-pill" type="button"><span style="width:6px;height:6px;border-radius:50%;background:#C084FC;"></span><span>Poetry</span></button>
+              <button class="dock-pill" type="button"><span style="width:6px;height:6px;border-radius:50%;background:#FFD477;"></span><span>Math</span></button>
+            </div>
+            <div class="map-camera-controls">
+              <button class="icon-btn" type="button">+</button>
+              <button class="icon-btn" type="button">−</button>
+              <button class="btn btn-ghost btn-sm" type="button">Reset View</button>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <!-- Scene 2: A Star in a Galaxy -->
+      <!-- Scene 2: Exact Main App Star Modal (openStarModal) over live galaxy HUD -->
       <section class="tut-scene" id="tut-scene-star">
-        <div class="tut-star-stage">
-          <div class="tut-star-card" id="tut-star-target">
-            <div class="tut-star-orb-wrap">
-              <div class="tut-star-orb"></div>
-              <span class="tut-eyebrow" style="margin-bottom:0;">TECHHUB · STAR</span>
+        <div class="tut-real-star-wrap">
+          <!-- Real unfocused Cosmic Map background HUD -->
+          <div class="tut-map-bg-hud">
+            <div class="map-hud-top-left">
+              <div class="map-hud-card" style="width:280px;">
+                <div style="font-family:var(--font-mono);font-size:10px;color:#48DFFF;letter-spacing:0.12em;margin-bottom:4px;">CLUB-TECH-02</div>
+                <h2 style="font-size:18px;font-weight:600;color:var(--text-primary);margin-bottom:6px;">TechHub</h2>
+                <p style="font-size:12px;color:var(--text-secondary);line-height:1.45;">Technology and engineering club — AI systems, robotics, software, and hardware prototypes.</p>
+              </div>
             </div>
-            <div>
-              <div class="tut-eyebrow">STUDENT PROJECT STAR</div>
-              <h2 class="tut-page-title" style="font-size:26px;margin-bottom:10px;">Autonomous Line-Following Rover</h2>
-              <p class="tut-page-desc" style="margin-bottom:0;">Built with an 8-channel IR sensor array and tuned PID control loops to navigate campus robotics tracks autonomously.</p>
-              <div class="tut-star-meta-row">
-                <span class="tut-star-pill">Explorer · Aarav S.</span>
-                <span class="tut-star-pill spark">✦ 6 Sparks · Radiant Star</span>
+            <div class="map-hud-bottom">
+              <div class="galaxy-quick-dock">
+                <button class="dock-pill" type="button"><span>All Galaxies (4)</span></button>
+                <button class="dock-pill active" type="button"><span style="width:6px;height:6px;border-radius:50%;background:#48DFFF;"></span><span>TechHub</span></button>
+              </div>
+              <div class="map-camera-controls">
+                <button class="icon-btn" type="button">+</button>
+                <button class="icon-btn" type="button">−</button>
+                <button class="btn btn-ghost btn-sm" type="button">Reset View</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-panel" id="tut-star-target">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px;">
+              <div style="display:flex;align-items:center;gap:14px;min-width:0;">
+                <div style="position:relative;width:62px;height:62px;flex-shrink:0;border-radius:50%;background:#000000;border:1px solid rgba(142,200,246,0.35);display:flex;align-items:center;justify-content:center;box-shadow:0 0 28px rgba(72,223,255,0.45);">
+                  <div class="tut-star-orb" style="width:30px;height:30px;"></div>
+                </div>
+                <div style="min-width:0;">
+                  <h2 style="font-size:21px;font-weight:600;color:var(--text-primary);line-height:1.2;">Smart Robot</h2>
+                  <p style="font-size:13px;color:var(--text-secondary);margin-top:3px;">A small robot that follows a painted line on the floor</p>
+                </div>
+              </div>
+              <button class="icon-btn" type="button" aria-label="Close">×</button>
+            </div>
+
+            <div class="cosmic-card" style="padding:16px;margin-bottom:14px;">
+              <div class="form-label" style="margin-bottom:6px;">About This Project</div>
+              <p style="font-size:13.5px;color:var(--text-primary);line-height:1.6;margin-bottom:12px;">A student-built robot that uses simple light sensors to follow a track around the classroom and stop automatically when something is in its way.</p>
+              <div class="grid-2" style="gap:12px;">
+                <div style="padding:10px 12px;border-radius:10px;background:rgba(2,5,14,0.55);border:1px solid var(--border-subtle);">
+                  <div style="font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent-ice);margin-bottom:3px;">Goal</div>
+                  <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.45;">Build a working robot that completes a full classroom track on its own.</div>
+                </div>
+                <div style="padding:10px 12px;border-radius:10px;background:rgba(2,5,14,0.55);border:1px solid var(--border-subtle);">
+                  <div style="font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#34D399;margin-bottom:3px;">Key Result</div>
+                  <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.45;">Finished the entire TechHub test track smoothly without going off course.</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 14px;background:rgba(0,0,0,0.62);border:1px solid var(--border-subtle);border-radius:10px;margin-bottom:12px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="user-avatar">AS</div>
+                <div>
+                  <div style="font-size:13px;font-weight:500;color:var(--text-primary);">Aarav Sundaram</div>
+                  <div style="font-size:11px;font-family:var(--font-mono);color:var(--text-muted);">TechHub</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="text-align:right;">
+                  <div style="font-size:14px;font-weight:700;font-family:var(--font-mono);color:#E5B869;">6 Sparks</div>
+                  <div style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">Radiant Star</div>
+                </div>
+                <button class="btn btn-sm" type="button" style="border-color:rgba(229,184,105,0.55);background:rgba(229,184,105,0.12);color:#E5B869;">✦ Sparked</button>
+              </div>
+            </div>
+
+            <div style="padding:10px 12px;background:rgba(255,255,255,0.02);border:1px solid var(--border-subtle);border-radius:8px;">
+              <div style="display:flex;justify-content:space-between;font-size:10px;font-family:var(--font-mono);color:var(--text-muted);margin-bottom:6px;">
+                <span>Young Star (0)</span><span>Bright (2)</span><span>Radiant (4)</span><span>Supernova (6+)</span>
+              </div>
+              <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;">
+                <div style="height:100%;width:82%;background:linear-gradient(90deg, #4A7DFF, #7CC4FA, #E5B869);border-radius:2px;"></div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Scene 3: Constellations -->
+      <!-- Scene 3: Exact Main App Inside-Galaxy Constellation View -->
       <section class="tut-scene" id="tut-scene-constellation">
-        <div class="tut-const-stage">
-          <div class="tut-const-frame" id="tut-const-target">
-            <canvas id="tut-const-canvas" width="860" height="460"></canvas>
-            <div class="tut-const-badge">CONSTELLATION · SMART CAMPUS &amp; ROBOTICS</div>
+        <div class="tut-real-const-wrap">
+          <canvas id="tut-const-canvas" width="1280" height="720"></canvas>
+          <div id="tut-const-target" style="position:absolute;left:22%;top:18%;width:52%;height:62%;pointer-events:none;"></div>
+
+          <div class="tut-map-bg-hud">
+            <div class="map-hud-top-left">
+              <div class="map-hud-card" style="width:290px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                  <span style="font-family:var(--font-mono);font-size:10.5px;letter-spacing:0.12em;color:#48DFFF;">CLUB-TECH-02</span>
+                  <span class="btn btn-ghost btn-sm" style="padding:3px 9px;font-size:11px;">← Back to Universe</span>
+                </div>
+                <h3 style="font-size:19px;font-weight:600;color:var(--text-primary);margin-bottom:4px;">TechHub</h3>
+                <p style="font-size:12px;line-height:1.45;color:var(--text-secondary);margin-bottom:10px;">Technology and engineering club — AI systems, robotics, and hardware prototypes.</p>
+                <span class="btn btn-primary btn-sm">Open Mission Control</span>
+              </div>
+            </div>
+
+            <div class="map-hud-right">
+              <div class="map-hud-card" style="padding:14px 16px;">
+                <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:8px;">Constellations (1)</div>
+                <div class="cosmic-card" style="padding:10px 12px;border-color:rgba(229,184,105,0.55);background:rgba(229,184,105,0.08);">
+                  <div style="font-size:12.5px;font-weight:600;color:#E5B869;margin-bottom:2px;">Smart School Projects</div>
+                  <div style="font-size:10.5px;font-family:var(--font-mono);color:var(--text-secondary);">5 linked stars · Active</div>
+                </div>
+              </div>
+              <div class="map-hud-card" style="padding:14px 16px;">
+                <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:8px;">Stars in System (5)</div>
+                <div style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text-primary);">
+                  <div style="display:flex;justify-content:space-between;"><span>Solar Lamp</span><span style="color:#34D399;font-family:var(--font-mono);">✦ 5</span></div>
+                  <div style="display:flex;justify-content:space-between;"><span>Air Monitor</span><span style="color:#8EC8F6;font-family:var(--font-mono);">✦ 4</span></div>
+                  <div style="display:flex;justify-content:space-between;"><span>Smart Robot</span><span style="color:#48DFFF;font-family:var(--font-mono);">✦ 6</span></div>
+                  <div style="display:flex;justify-content:space-between;"><span>School Map</span><span style="color:#FFD477;font-family:var(--font-mono);">✦ 4</span></div>
+                  <div style="display:flex;justify-content:space-between;"><span>Weather App</span><span style="color:#C084FC;font-family:var(--font-mono);">✦ 3</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="map-hud-bottom">
+              <div class="galaxy-quick-dock">
+                <button class="dock-pill" type="button"><span>All Galaxies (4)</span></button>
+                <button class="dock-pill active" type="button"><span style="width:6px;height:6px;border-radius:50%;background:#48DFFF;"></span><span>TechHub</span></button>
+              </div>
+              <div class="map-camera-controls">
+                <button class="icon-btn" type="button">+</button>
+                <button class="icon-btn" type="button">−</button>
+                <button class="btn btn-ghost btn-sm" type="button">Reset View</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- Scene 4: Mission Control (Original Clean Layout + Input Boxes) -->
+      <!-- Scene 4: Exact Main App /missions Page (renderMissionsView copy) -->
       <section class="tut-scene" id="tut-scene-missions">
-        <div class="tut-page-wrap">
-          <div class="tut-eyebrow">MISSIONS</div>
-          <h2 class="tut-page-title">Mission Control</h2>
-          <p class="tut-page-desc">Launch new student projects as Missions, attach links and evidence, and track mentor approvals until they ignite into permanent Stars.</p>
-          <div id="tut-missions-target">
-            <div class="tut-wizard-steps">
-              <div class="tut-wizard-pill active">01 · Project Brief</div>
-              <div class="tut-wizard-pill">02 · Select Club Galaxy</div>
-              <div class="tut-wizard-pill">03 · Attach Media</div>
-              <div class="tut-wizard-pill">04 · Ignite Star</div>
+        <div class="tut-missions-scroll">
+          <div class="page-wrap">
+            <div class="page-hero">
+              <div>
+                <div class="hero-eyebrow">MISSION CONTROL</div>
+                <h1 class="hero-title">Mission Control</h1>
+                <p class="hero-desc">Every project begins as a Mission. Once approved by a Galaxy Mentor, your Mission activates into a permanent Star in its destination Galaxy.</p>
+              </div>
             </div>
-            <div class="tut-mission-card">
-              <div class="tut-input-group">
-                <label class="tut-input-label">Project Title</label>
-                <input class="tut-input-box" type="text" readonly value="Solar-Powered Micro Weather Station" />
+
+            <!-- Exact 5-Step Mission Launch Sequence -->
+            <div class="cosmic-card" id="tut-missions-target" style="margin-bottom:26px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <span style="font-family:var(--font-heading);font-weight:600;font-size:15px;color:var(--text-primary);">Prepare a New Mission</span>
+                <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);">STEP 1 OF 5</span>
               </div>
-              <div class="tut-input-group">
-                <label class="tut-input-label">Club Galaxy</label>
-                <input class="tut-input-box" type="text" readonly value="Elements (Science &amp; Discovery)" />
+
+              <div class="wizard-steps">
+                <div class="wizard-step active"><span class="stat-num">01</span> <span>Mission ID</span></div>
+                <div class="wizard-step"><span class="stat-num">02</span> <span>Destination Galaxy</span></div>
+                <div class="wizard-step"><span class="stat-num">03</span> <span>Mission Briefing</span></div>
+                <div class="wizard-step"><span class="stat-num">04</span> <span>Evidence &amp; Links</span></div>
+                <div class="wizard-step"><span class="stat-num">05</span> <span>Review &amp; Launch</span></div>
               </div>
-              <div class="tut-input-group full">
-                <label class="tut-input-label">Mission Brief &amp; Impact</label>
-                <textarea class="tut-textarea-box" readonly>Real-time campus temperature, humidity, and air-quality telemetry powered by a compact solar panel.</textarea>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Project / Mission Title *</label>
+                  <input type="text" class="form-input" readonly value="Solar-Powered Micro Weather Station" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Project Category *</label>
+                  <input type="text" class="form-input" readonly value="CleanTech, Environmental Sensors" />
+                </div>
               </div>
-              <div class="tut-input-group full">
-                <label class="tut-input-label">Attached Evidence &amp; Media</label>
-                <input class="tut-input-box" type="text" readonly value="Prototype Demo Video · Sensor Calibration Log · Build Photos" />
+              <div class="form-group">
+                <label class="form-label">Summary Tagline</label>
+                <input type="text" class="form-input" readonly value="Real-time campus temperature, humidity, and air-quality telemetry" />
               </div>
-              <div class="tut-form-footer">
-                <span style="font-family:var(--font-mono);font-size:11.5px;color:#34D399;">STATUS · READY FOR MENTOR REVIEW</span>
-                <button type="button" class="tut-submit-btn">Launch Mission →</button>
+              <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+                <button class="btn btn-primary" type="button">Next: Select Galaxy</button>
+              </div>
+            </div>
+
+            <!-- Exact Mission Log Section (keeps background rich & non-empty) -->
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+              <h2 style="font-size:18px;font-weight:600;">Mission Log (3)</h2>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="tab-btn active" type="button" style="padding:5px 11px;font-size:12px;">All</button>
+                <button class="tab-btn" type="button" style="padding:5px 11px;font-size:12px;">Draft</button>
+                <button class="tab-btn" type="button" style="padding:5px 11px;font-size:12px;">Submitted</button>
+                <button class="tab-btn" type="button" style="padding:5px 11px;font-size:12px;">Under Review</button>
+                <button class="tab-btn" type="button" style="padding:5px 11px;font-size:12px;">Approved</button>
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div class="cosmic-card interactive" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                    <span class="status-pill status-Approved">Approved</span>
+                    <span style="font-size:11.5px;color:#34D399;font-weight:500;">Elements</span>
+                  </div>
+                  <h3 style="font-size:15.5px;font-weight:600;margin-bottom:5px;">Solar Weather Station</h3>
+                  <p style="font-size:12.5px;color:var(--text-secondary);">Live temperature, humidity, and AQI telemetry powered by a photovoltaic panel.</p>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted);padding-top:8px;border-top:1px solid var(--border-subtle);">
+                  <span>Diya Krishnan</span>
+                  <span style="color:#7CC4FA;">View Star (5)</span>
+                </div>
+              </div>
+
+              <div class="cosmic-card interactive" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                    <span class="status-pill status-Submitted">Submitted</span>
+                    <span style="font-size:11.5px;color:#48DFFF;font-weight:500;">TechHub</span>
+                  </div>
+                  <h3 style="font-size:15.5px;font-weight:600;margin-bottom:5px;">AI Attendance Vision</h3>
+                  <p style="font-size:12.5px;color:var(--text-secondary);">Edge-camera classroom attendance tracker built with lightweight vision models.</p>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted);padding-top:8px;border-top:1px solid var(--border-subtle);">
+                  <span>Rohan Nair</span>
+                  <span>In Review</span>
+                </div>
+              </div>
+
+              <div class="cosmic-card interactive" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                    <span class="status-pill status-Approved">Approved</span>
+                    <span style="font-size:11.5px;color:#C084FC;font-weight:500;">Poetry</span>
+                  </div>
+                  <h3 style="font-size:15.5px;font-weight:600;margin-bottom:5px;">Echoes of the Horizon</h3>
+                  <p style="font-size:12.5px;color:var(--text-secondary);">An anthology of spoken-word pieces exploring memory, science, and belonging.</p>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted);padding-top:8px;border-top:1px solid var(--border-subtle);">
+                  <span>Meera Menon</span>
+                  <span style="color:#7CC4FA;">View Star (4)</span>
+                </div>
               </div>
             </div>
           </div>
@@ -1593,9 +1889,7 @@
         <span class="topbar-crumb-current">Cosmic Map</span>
       </div>
       <div class="topbar-center-live">RAKS OMNIVERSE IS LIVE</div>
-      <div class="topbar-right">
-        <a class="topbar-btn primary" href="../">Open Omniverse</a>
-      </div>
+      <div class="topbar-right"></div>
     </header>
 
     <canvas id="cosmic-map-canvas"></canvas>
@@ -2125,7 +2419,7 @@
           eyebrow: '3D COSMIC MAP',
           title: 'Explore Club Galaxies',
           body: 'Drag anywhere to orbit deep space and click Elements, TechHub, Poetry, or Math to fly inside its star system.',
-          duration: 5200,
+          duration: 5000,
           getRect: () => {
             const w = Math.min(window.innerWidth * 0.78, 920);
             const h = Math.min(window.innerHeight * 0.62, 540);
@@ -2135,12 +2429,23 @@
           radius: 24
         },
         {
+          scene: 'tut-scene-missions',
+          crumb: 'Mission Control',
+          eyebrow: 'MISSIONS',
+          title: 'Mission Control',
+          body: 'Fill in your project title, club galaxy, brief, and evidence to launch a Mission—once approved, it ignites into a permanent Star.',
+          duration: 5000,
+          getRect: () => document.getElementById('tut-missions-target').getBoundingClientRect(),
+          pad: 12,
+          radius: 16
+        },
+        {
           scene: 'tut-scene-star',
           crumb: 'TechHub · Star',
           eyebrow: 'STUDENT STAR',
           title: 'A Star in a Galaxy',
           body: 'Every approved student project shines as a Star inside its club galaxy—click to inspect the build and award Sparks.',
-          duration: 5300,
+          duration: 5000,
           getRect: () => document.getElementById('tut-star-target').getBoundingClientRect(),
           pad: 10,
           radius: 20
@@ -2151,21 +2456,10 @@
           eyebrow: 'CONSTELLATIONS',
           title: 'Connected Constellations',
           body: 'Related student Stars connect into glowing Constellations inside a galaxy to showcase collaborative themes.',
-          duration: 5200,
+          duration: 5000,
           getRect: () => document.getElementById('tut-const-target').getBoundingClientRect(),
           pad: 10,
           radius: 20
-        },
-        {
-          scene: 'tut-scene-missions',
-          crumb: 'Mission Control',
-          eyebrow: 'MISSIONS',
-          title: 'Mission Control',
-          body: 'Fill in your project title, club galaxy, brief, and evidence to launch a Mission—once approved, it ignites into a permanent Star.',
-          duration: 5300,
-          getRect: () => document.getElementById('tut-missions-target').getBoundingClientRect(),
-          pad: 12,
-          radius: 16
         },
         {
           scene: 'tut-scene-cosmo',
@@ -2173,7 +2467,7 @@
           eyebrow: 'AI AGENT',
           title: 'Cosmo — Raks AI Agent',
           body: 'Talk or chat with Cosmo anytime—your interactive Raks Pallikkoodam guide for club galaxies, student projects, and stars.',
-          duration: 5200,
+          duration: 5000,
           getRect: () => document.getElementById('tut-cosmo-target').getBoundingClientRect(),
           pad: 12,
           radius: 26
@@ -2192,11 +2486,11 @@
         const constCv = document.getElementById('tut-const-canvas');
         const csCtx = constCv.getContext('2d');
         const constNodes = [
-          { x: 150, y: 295, label: 'Solar Sensor', color: '#34D399' },
-          { x: 300, y: 175, label: 'Air Quality Grid', color: '#8EC8F6' },
-          { x: 455, y: 260, label: 'Autonomous Rover', color: '#48DFFF' },
-          { x: 585, y: 150, label: 'Campus Digital Twin', color: '#FFD477' },
-          { x: 715, y: 285, label: 'Telemetry Hub', color: '#C084FC' }
+          { x: 150, y: 295, label: 'Solar Lamp', color: '#34D399' },
+          { x: 300, y: 175, label: 'Air Monitor', color: '#8EC8F6' },
+          { x: 455, y: 260, label: 'Smart Robot', color: '#48DFFF' },
+          { x: 585, y: 150, label: 'School Map', color: '#FFD477' },
+          { x: 715, y: 285, label: 'Weather App', color: '#C084FC' }
         ];
         const constEdges = [[0, 1], [1, 2], [2, 3], [3, 4], [1, 3], [0, 2]];
 
@@ -2309,49 +2603,59 @@
             mCtx.restore();
           });
 
-          // Constellation canvas animation
-          csCtx.clearRect(0, 0, 860, 460);
-          const cBg = csCtx.createRadialGradient(430, 230, 10, 430, 230, 380);
-          cBg.addColorStop(0, 'rgba(30, 66, 118, 0.3)');
+          // Constellation canvas animation (full viewport scaled)
+          const cw = constCv.width;
+          const ch = constCv.height;
+          csCtx.clearRect(0, 0, cw, ch);
+          const cBg = csCtx.createRadialGradient(cw * 0.48, ch * 0.48, 12, cw * 0.48, ch * 0.48, Math.max(cw, ch) * 0.46);
+          cBg.addColorStop(0, 'rgba(30, 66, 118, 0.34)');
+          cBg.addColorStop(0.55, 'rgba(10, 22, 46, 0.16)');
           cBg.addColorStop(1, 'rgba(0, 0, 0, 0)');
           csCtx.fillStyle = cBg;
-          csCtx.fillRect(0, 0, 860, 460);
-          for (let i = 0; i < 85; i++) {
-            csCtx.globalAlpha = 0.25 + 0.45 * Math.sin(t * 2 + i);
+          csCtx.fillRect(0, 0, cw, ch);
+          for (let i = 0; i < 160; i++) {
+            csCtx.globalAlpha = 0.22 + 0.5 * Math.sin(t * 2 + i);
             csCtx.fillStyle = '#ffffff';
-            csCtx.fillRect((i * 127) % 860, (i * 73) % 460, 1.5, 1.5);
+            csCtx.fillRect((i * 197) % cw, (i * 109) % ch, 1.8, 1.8);
           }
           csCtx.globalAlpha = 1;
+          const sx = cw / 860;
+          const sy = ch / 460;
+          const scaledNodes = constNodes.map((n) => ({
+            ...n,
+            px: n.x * sx,
+            py: n.y * sy
+          }));
           csCtx.save();
-          csCtx.strokeStyle = 'rgba(255, 212, 119, 0.68)';
-          csCtx.lineWidth = 2;
+          csCtx.strokeStyle = 'rgba(255, 212, 119, 0.72)';
+          csCtx.lineWidth = 2.4;
           csCtx.shadowColor = '#FFD477';
-          csCtx.shadowBlur = 14;
+          csCtx.shadowBlur = 16;
           constEdges.forEach(([a, b]) => {
             csCtx.beginPath();
-            csCtx.moveTo(constNodes[a].x, constNodes[a].y);
-            csCtx.lineTo(constNodes[b].x, constNodes[b].y);
+            csCtx.moveTo(scaledNodes[a].px, scaledNodes[a].py);
+            csCtx.lineTo(scaledNodes[b].px, scaledNodes[b].py);
             csCtx.stroke();
           });
           csCtx.restore();
-          constNodes.forEach((n, idx) => {
+          scaledNodes.forEach((n, idx) => {
             const pulse = 1 + 0.16 * Math.sin(t * 3 + idx * 1.2);
-            const g = csCtx.createRadialGradient(n.x, n.y, 1, n.x, n.y, 26 * pulse);
+            const g = csCtx.createRadialGradient(n.px, n.py, 1, n.px, n.py, 30 * pulse);
             g.addColorStop(0, '#ffffff');
             g.addColorStop(0.35, n.color);
             g.addColorStop(1, 'rgba(0,0,0,0)');
             csCtx.fillStyle = g;
             csCtx.beginPath();
-            csCtx.arc(n.x, n.y, 26 * pulse, 0, Math.PI * 2);
+            csCtx.arc(n.px, n.py, 30 * pulse, 0, Math.PI * 2);
             csCtx.fill();
             csCtx.fillStyle = '#ffffff';
             csCtx.beginPath();
-            csCtx.arc(n.x, n.y, 4.8, 0, Math.PI * 2);
+            csCtx.arc(n.px, n.py, 5.4, 0, Math.PI * 2);
             csCtx.fill();
-            csCtx.font = '600 12px "Share Tech Mono", monospace';
+            csCtx.font = '600 13.5px "Share Tech Mono", monospace';
             csCtx.textAlign = 'center';
-            csCtx.fillStyle = 'rgba(245, 247, 255, 0.92)';
-            csCtx.fillText(n.label, n.x, n.y + 30);
+            csCtx.fillStyle = 'rgba(245, 247, 255, 0.94)';
+            csCtx.fillText(n.label, n.px, n.py + 34);
           });
 
           requestAnimationFrame(tick);
