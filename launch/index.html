@@ -2453,7 +2453,6 @@
         introTriggered = true;
         sound.ensureContext();
         unlockAndPreloadLiveAudio();
-        sound.playIntroSwell();
 
         introOverlay.classList.remove('paused');
         introOverlay.classList.add('playing');
@@ -3228,7 +3227,7 @@
         launchStageWrapper.classList.add('hidden');
         ceremonyTransparentBg = true; // Star-confetti continues cascading over the live home page!
         homeReplica.classList.add('visible');
-        playIsLiveAudio();
+        setTimeout(() => playIsLiveAudio(), 2000);
         cosmicMap.start();
         cosmicMap.launchAllGalaxiesSimultaneously();
       }
