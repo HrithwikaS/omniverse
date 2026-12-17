@@ -1,0 +1,3343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAUNCH — RAKS OMNIVERSE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@400;500;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #000000;
+      --text-primary: #f5f7ff;
+      --text-secondary: rgba(214, 228, 255, 0.78);
+      --text-muted: rgba(164, 186, 224, 0.56);
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --border-glass: rgba(142, 200, 246, 0.22);
+      --accent-ice: #8ec8f6;
+      --cyan: #48dfff;
+      --violet: #8855ff;
+      --gold: #ffd477;
+      --font-display: 'Orbitron', 'Chakra Petch', monospace;
+      --font-ui: 'Chakra Petch', 'Orbitron', sans-serif;
+      --font-mono: 'Share Tech Mono', 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      overflow: hidden;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ============================================================
+       AUDIO TOGGLE PILL
+       ============================================================ */
+    #audio-badge {
+      position: fixed;
+      top: 16px;
+      right: 18px;
+      z-index: 10000;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(6, 10, 20, 0.66);
+      backdrop-filter: blur(10px);
+      color: rgba(235, 242, 255, 0.8);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+    #audio-badge:hover {
+      border-color: rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+    }
+
+    /* ============================================================
+       STAGE 0: RAKS OMNIVERSE ZOOM-IN LOADING SCREEN (PAUSED UNTIL DBLCLICK)
+       ============================================================ */
+    #omniverse-intro {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #omniverse-intro.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #intro-starfield-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .intro-center-stage {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      width: 100%;
+      padding: 0 24px;
+    }
+
+    .intro-horizon-beam {
+      position: absolute;
+      width: 0%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.88) 50%, transparent 100%);
+      box-shadow: 0 0 24px 2px rgba(255, 255, 255, 0.78);
+    }
+
+    #omniverse-intro.paused .intro-horizon-beam {
+      width: 34%;
+      opacity: 0.45;
+    }
+
+    #omniverse-intro.playing .intro-horizon-beam {
+      animation: introBeamExpand 3.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation-delay: 0.15s;
+    }
+
+    @keyframes introBeamExpand {
+      0% { width: 34%; opacity: 0.45; }
+      28% { width: 82%; opacity: 1; }
+      76% { width: 94%; opacity: 0.48; }
+      100% { width: 100%; opacity: 0; }
+    }
+
+    .intro-title-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .raks-wordmark {
+      display: inline-block;
+      height: 0.92em;
+      width: auto;
+      vertical-align: middle;
+      object-fit: contain;
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.55));
+      flex-shrink: 0;
+    }
+    .raks-wordmark.intro-logo {
+      height: 0.95em;
+      filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 28px rgba(142, 200, 246, 0.45));
+    }
+    .raks-wordmark.btn-logo {
+      height: 1.05em;
+      filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 12px rgba(255, 255, 255, 0.55));
+    }
+    .raks-wordmark.hud-logo {
+      height: 24px;
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.5));
+    }
+
+    .intro-title-main {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.32em;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(28px, 5.4vw, 68px);
+      color: #ffffff;
+      text-transform: uppercase;
+      white-space: nowrap;
+      text-shadow:
+        0 0 12px rgba(255, 255, 255, 0.95),
+        0 0 32px rgba(255, 255, 255, 0.55),
+        0 0 70px rgba(142, 200, 246, 0.38);
+    }
+
+    /* Paused poised state before double-click */
+    #omniverse-intro.paused .intro-title-main {
+      opacity: 0.92;
+      transform: scale(0.76);
+      letter-spacing: 0.14em;
+      filter: blur(0px) brightness(1.05);
+    }
+
+    /* Active Among-Us style zoom-in animation */
+    #omniverse-intro.playing .intro-title-main {
+      animation: amongUsZoomIn 3.65s cubic-bezier(0.12, 0.92, 0.18, 1) forwards;
+    }
+
+    @keyframes amongUsZoomIn {
+      0% {
+        opacity: 0.92;
+        transform: scale(0.76);
+        letter-spacing: 0.14em;
+        filter: blur(0px) brightness(1.1);
+      }
+      14% {
+        opacity: 0.65;
+        transform: scale(0.22);
+        letter-spacing: 0.03em;
+        filter: blur(6px) brightness(1.9);
+      }
+      34% {
+        opacity: 1;
+        transform: scale(1.08);
+        letter-spacing: 0.2em;
+        filter: blur(0px) brightness(1.4);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.0);
+        letter-spacing: 0.23em;
+        filter: blur(0px) brightness(1.1);
+      }
+      84% {
+        opacity: 1;
+        transform: scale(1.04);
+        letter-spacing: 0.27em;
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.22);
+        letter-spacing: 0.35em;
+        filter: blur(5px);
+      }
+    }
+
+    .intro-subtitle-track {
+      font-family: var(--font-mono);
+      font-size: clamp(10px, 1.2vw, 13px);
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.65);
+      letter-spacing: 0.55em;
+      text-transform: uppercase;
+    }
+
+    #omniverse-intro.paused .intro-subtitle-track {
+      opacity: 0.62;
+    }
+
+    #omniverse-intro.playing .intro-subtitle-track {
+      animation: introSubReveal 3.3s ease forwards;
+    }
+
+    @keyframes introSubReveal {
+      0% { opacity: 0.5; transform: translateY(4px); }
+      25% { opacity: 0.9; transform: translateY(0); }
+      80% { opacity: 0.85; }
+      100% { opacity: 0; }
+    }
+
+
+
+    /* ============================================================
+       STAGE 1: AUTO-PLAYING SPOTLIGHT TUTORIAL (EXACT MAIN APP UI)
+       ============================================================ */
+    #tutorial-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 800;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #tutorial-stage.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .tut-app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    .tut-topbar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(12px);
+      z-index: 15;
+    }
+
+    .tut-crumb {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: #8696B0;
+      display: flex;
+      gap: 9px;
+    }
+    .tut-crumb strong { color: #F5F7FF; font-weight: 500; }
+
+    .tut-top-center {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #ffffff;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.75);
+    }
+
+    .tut-scene {
+      position: absolute;
+      inset: 60px 0 0 0;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+      pointer-events: none;
+    }
+
+    .tut-scene.active {
+      opacity: 1;
+    }
+
+    /* Scene 1: Cosmic Map preview inside tutorial */
+    #tut-map-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Scene 2: A Star in a Galaxy (Clean Original Glass Style) */
+    .tut-star-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 48%, rgba(72, 223, 255, 0.14) 0%, #000000 66%);
+      padding: 24px;
+    }
+    .tut-star-card {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 28px;
+      align-items: center;
+      width: min(780px, calc(100vw - 64px));
+      padding: 32px 36px;
+      border-radius: 20px;
+      background: rgba(8, 13, 25, 0.88);
+      border: 1px solid rgba(142, 200, 246, 0.26);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.88);
+    }
+    .tut-star-orb-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .tut-star-orb {
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 36%, #ffffff 0%, #9ce8ff 30%, #48dfff 56%, rgba(72, 223, 255, 0.08) 82%, transparent 100%);
+      box-shadow: 0 0 38px rgba(72, 223, 255, 0.78), 0 0 88px rgba(72, 223, 255, 0.34);
+      animation: starPulse 2.4s ease-in-out infinite alternate;
+    }
+    @keyframes starPulse {
+      from { transform: scale(0.95); filter: brightness(0.96); }
+      to { transform: scale(1.05); filter: brightness(1.16); }
+    }
+    .tut-star-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .tut-star-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #d8e6ff;
+    }
+    .tut-star-pill.spark {
+      border-color: rgba(255, 212, 119, 0.55);
+      background: rgba(255, 212, 119, 0.12);
+      color: #ffd477;
+    }
+
+    /* Scene 3: Constellations (Clean Original Glass Style) */
+    .tut-const-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 50%, rgba(142, 200, 246, 0.12) 0%, #000000 68%);
+      padding: 24px;
+    }
+    .tut-const-frame {
+      position: relative;
+      width: min(860px, calc(100vw - 64px));
+      height: min(460px, calc(100vh - 150px));
+      border-radius: 20px;
+      overflow: hidden;
+      background: rgba(6, 10, 20, 0.9);
+      border: 1px solid rgba(142, 200, 246, 0.24);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.9);
+    }
+    #tut-const-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .tut-const-badge {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(8, 12, 24, 0.78);
+      border: 1px solid rgba(255, 212, 119, 0.35);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+      color: #ffd477;
+    }
+
+    /* Scene 4: Mission Control (Original Clean Layout + Input Boxes) */
+    .tut-page-wrap {
+      max-width: 960px;
+      margin: 28px auto 0;
+      padding: 0 32px;
+    }
+    .tut-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent-ice);
+      margin-bottom: 8px;
+    }
+    .tut-page-title {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+    .tut-page-desc {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+      max-width: 680px;
+      line-height: 1.55;
+    }
+    .tut-wizard-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .tut-wizard-pill {
+      padding: 13px 14px;
+      border-radius: 12px;
+      background: rgba(10, 16, 30, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: rgba(200, 215, 240, 0.72);
+      text-align: center;
+    }
+    .tut-wizard-pill.active {
+      border-color: rgba(142, 200, 246, 0.72);
+      color: #ffffff;
+      background: rgba(26, 48, 86, 0.65);
+      box-shadow: 0 0 24px rgba(142, 200, 246, 0.2);
+    }
+    .tut-mission-card {
+      padding: 24px 26px;
+      border-radius: 16px;
+      background: rgba(8, 12, 22, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .tut-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .tut-input-group.full {
+      grid-column: 1 / -1;
+    }
+    .tut-input-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(164, 186, 224, 0.78);
+    }
+    .tut-input-box,
+    .tut-textarea-box {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(3, 6, 14, 0.92);
+      border: 1px solid rgba(142, 200, 246, 0.24);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      color: #f5f7ff;
+      outline: none;
+    }
+    .tut-textarea-box {
+      min-height: 68px;
+      line-height: 1.45;
+      resize: none;
+    }
+    .tut-form-footer {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+    }
+    .tut-submit-btn {
+      padding: 10px 20px;
+      border-radius: 9px;
+      background: #ffffff;
+      color: #000000;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border: none;
+    }
+
+    /* Scene 5: Cosmo — Raks AI Agent (upscaled) */
+    .tut-cosmo-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(139, 92, 246, 0.22) 0%, #000000 64%);
+    }
+    .tut-cosmo-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 42px;
+      border-radius: 26px;
+      background: rgba(12, 10, 26, 0.65);
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      backdrop-filter: blur(18px);
+    }
+    .tut-cosmo-img {
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      object-fit: cover;
+      box-shadow:
+        0 0 48px rgba(168, 85, 247, 0.55),
+        0 0 104px rgba(139, 92, 246, 0.28);
+      animation: cosmoFloat 2.8s ease-in-out infinite alternate;
+    }
+    @keyframes cosmoFloat {
+      from { transform: translateY(0px) scale(0.98); }
+      to { transform: translateY(-6px) scale(1.02); }
+    }
+    .tut-cosmo-title {
+      margin-top: 22px;
+      font-family: var(--font-display);
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      text-shadow: 0 0 20px rgba(192, 132, 252, 0.65);
+    }
+    .tut-cosmo-caption {
+      margin-top: 12px;
+      color: rgba(235, 228, 255, 0.84);
+      font-size: 14.5px;
+      max-width: 480px;
+      text-align: center;
+      line-height: 1.55;
+    }
+
+    /* Spotlight Ring & Popover (Upscaled slightly for stage visibility) */
+    .tour-spotlight-ring {
+      position: fixed;
+      z-index: 810;
+      border-radius: 16px;
+      box-shadow:
+        0 0 0 9999px rgba(0, 0, 0, 0.74),
+        0 0 0 1.5px rgba(255, 255, 255, 0.9),
+        0 0 36px 6px rgba(142, 200, 246, 0.62),
+        inset 0 0 20px rgba(255, 255, 255, 0.16);
+      pointer-events: none;
+      transition:
+        top 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        left 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        width 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        height 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tour-popover {
+      position: fixed;
+      z-index: 820;
+      width: 420px;
+      max-width: calc(100vw - 32px);
+      padding: 24px 26px 22px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(22, 32, 58, 0.9) 0%, rgba(7, 11, 22, 0.96) 100%);
+      backdrop-filter: blur(32px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.92),
+        0 0 42px rgba(142, 200, 246, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      color: #f5f7ff;
+      transition:
+        top 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        left 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.28s ease,
+        transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tour-popover.step-swap {
+      opacity: 0.35;
+      transform: scale(0.97) translateY(4px);
+    }
+
+    .tour-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .tour-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent-ice);
+    }
+
+    .tour-skip-btn {
+      background: transparent;
+      border: none;
+      color: rgba(245, 247, 255, 0.56);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .tour-skip-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .tour-title {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      margin-bottom: 9px;
+    }
+
+    .tour-body {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: rgba(226, 234, 248, 0.88);
+      margin-bottom: 18px;
+    }
+
+    .tour-progress-track {
+      height: 3.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .tour-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #8ec8f6 0%, #ffffff 100%);
+      box-shadow: 0 0 12px rgba(142, 200, 246, 0.85);
+    }
+
+    .tour-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: rgba(180, 205, 240, 0.76);
+    }
+
+    .tour-dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .tour-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      transition: all 0.3s ease;
+    }
+
+    .tour-dot.active {
+      width: 20px;
+      background: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
+    }
+
+    .tour-dot.done {
+      background: rgba(142, 200, 246, 0.7);
+    }
+
+    /* ============================================================
+       CEREMONY CANVAS (STARFIELD, RED ROCKET, EXPLODING STAR CONFETTI)
+       ============================================================ */
+    #ceremony-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 45;
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       STAGE 2 & 3: LAUNCH BUTTON -> SCROLL UP -> COUNTDOWN
+       ============================================================ */
+    #launch-stage-wrapper {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #launch-stage-wrapper.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #launch-stage-wrapper.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #scroll-track {
+      width: 100vw;
+      height: 200vh;
+      transform: translateY(0);
+      transition: transform 1.05s cubic-bezier(0.76, 0, 0.24, 1);
+      will-change: transform;
+    }
+
+    #scroll-track.scrolled-up {
+      transform: translateY(-100vh);
+    }
+
+    .ceremony-screen {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .launch-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.36em;
+      text-transform: uppercase;
+      color: rgba(255, 160, 170, 0.72);
+      margin-bottom: 34px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .launch-eyebrow::before,
+    .launch-eyebrow::after {
+      content: '';
+      width: 34px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 55, 78, 0.75), transparent);
+    }
+
+    .red-btn-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .red-btn-ring {
+      position: absolute;
+      inset: -14px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 42, 68, 0.55);
+      pointer-events: none;
+      animation: redRingPulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    .red-btn-ring.ring-2 {
+      animation-delay: 1.2s;
+      border-color: rgba(255, 92, 110, 0.42);
+    }
+
+    @keyframes redRingPulse {
+      0% { transform: scale(0.96); opacity: 0.85; }
+      100% { transform: scale(1.34, 1.85); opacity: 0; }
+    }
+
+    #launch-trigger-btn {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.42em;
+      border: 1.5px solid rgba(255, 168, 178, 0.65);
+      border-radius: 999px;
+      padding: 26px 56px;
+      font-family: var(--font-display);
+      font-size: clamp(17px, 2.3vw, 26px);
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: #ffffff;
+      text-transform: uppercase;
+      text-shadow: 0 2px 14px rgba(255, 255, 255, 0.6), 0 0 28px rgba(255, 45, 70, 0.9);
+      background:
+        radial-gradient(110% 140% at 50% 0%, rgba(255, 165, 175, 0.42) 0%, rgba(255, 42, 66, 0.08) 44%, transparent 64%),
+        linear-gradient(180deg, #ff3b52 0%, #dc0e2a 48%, #8f0316 100%);
+      box-shadow:
+        0 0 32px rgba(255, 28, 56, 0.72),
+        0 0 85px rgba(220, 10, 38, 0.48),
+        0 18px 46px rgba(0, 0, 0, 0.82),
+        inset 0 2px 2px rgba(255, 224, 228, 0.7),
+        inset 0 -6px 16px rgba(85, 0, 12, 0.82);
+      animation: redButtonBreathe 2.1s ease-in-out infinite;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.22s ease;
+    }
+
+    #launch-trigger-btn::before {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 18px;
+      right: 18px;
+      height: 44%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.04) 100%);
+      pointer-events: none;
+    }
+
+    #launch-trigger-btn::after {
+      content: '';
+      position: absolute;
+      top: -30%;
+      left: -45%;
+      width: 34%;
+      height: 160%;
+      background: linear-gradient(
+        105deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.12) 32%,
+        rgba(255, 255, 255, 0.78) 50%,
+        rgba(255, 255, 255, 0.12) 68%,
+        transparent 100%
+      );
+      transform: skewX(-24deg);
+      animation: gleamSweep 2.9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      pointer-events: none;
+    }
+
+    @keyframes gleamSweep {
+      0%, 12% { left: -45%; }
+      52%, 100% { left: 135%; }
+    }
+
+    @keyframes redButtonBreathe {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow:
+          0 0 32px rgba(255, 28, 56, 0.72),
+          0 0 85px rgba(220, 10, 38, 0.46),
+          0 18px 46px rgba(0, 0, 0, 0.85),
+          inset 0 2px 2px rgba(255, 224, 228, 0.72),
+          inset 0 -6px 16px rgba(85, 0, 12, 0.82);
+      }
+      50% {
+        transform: scale(1.045);
+        box-shadow:
+          0 0 48px rgba(255, 42, 68, 0.95),
+          0 0 130px rgba(255, 18, 48, 0.72),
+          0 22px 54px rgba(0, 0, 0, 0.9),
+          inset 0 2px 4px rgba(255, 240, 242, 0.88),
+          inset 0 -6px 18px rgba(95, 0, 14, 0.85);
+      }
+    }
+
+    #launch-trigger-btn:hover {
+      animation: none;
+      transform: scale(1.065) translateY(-2px);
+      filter: brightness(1.09);
+    }
+
+    #launch-trigger-btn:active {
+      transform: scale(0.97) translateY(2px);
+    }
+
+    .launch-subnote {
+      margin-top: 28px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(200, 212, 238, 0.45);
+    }
+
+    /* Countdown */
+    .countdown-status {
+      position: absolute;
+      top: 16vh;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.42em;
+      text-transform: uppercase;
+      color: rgba(255, 160, 172, 0.78);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .countdown-status.visible { opacity: 1; }
+
+    #countdown-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 340px;
+      height: 340px;
+    }
+
+    #countdown-number {
+      font-family: var(--font-display);
+      font-size: clamp(130px, 24vw, 250px);
+      font-weight: 900;
+      line-height: 1;
+      color: #ffffff;
+      opacity: 0;
+      text-shadow:
+        0 0 25px rgba(255, 255, 255, 0.95),
+        0 0 65px rgba(255, 52, 78, 0.9),
+        0 0 140px rgba(255, 24, 52, 0.65);
+    }
+
+    #countdown-number.pulse-out {
+      animation: countdownPulseOut 0.96s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes countdownPulseOut {
+      0% { opacity: 0; transform: scale(0.35); filter: blur(14px); }
+      22% { opacity: 1; transform: scale(1.06); filter: blur(0px); }
+      55% { opacity: 1; transform: scale(1.14); filter: blur(0px); }
+      100% { opacity: 0; transform: scale(1.95); filter: blur(10px); }
+    }
+
+    .shock-ring {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 76, 98, 0.88);
+      box-shadow: 0 0 28px rgba(255, 42, 68, 0.75), inset 0 0 24px rgba(255, 110, 128, 0.4);
+      pointer-events: none;
+      animation: shockRingExpand 0.96s cubic-bezier(0.12, 0.85, 0.25, 1) forwards;
+    }
+    .shock-ring.secondary {
+      border-width: 1.5px;
+      border-color: rgba(255, 224, 228, 0.72);
+      animation-delay: 0.08s;
+    }
+
+    @keyframes shockRingExpand {
+      0% { transform: scale(0.4); opacity: 0.95; }
+      100% { transform: scale(5.6); opacity: 0; }
+    }
+
+    .screen-shake {
+      animation: subtleShake 0.28s linear;
+    }
+    @keyframes subtleShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-5px, 3px); }
+      40% { transform: translate(5px, -4px); }
+      60% { transform: translate(-4px, -2px); }
+      80% { transform: translate(3px, 3px); }
+    }
+
+    /* ============================================================
+       STAGE 5: LIVE HOME PAGE (ALL 4 GALAXIES + "RAKS OMNIVERSE IS LIVE")
+       ============================================================ */
+    #home-replica {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #home-replica.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .replica-topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      padding: 0 22px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(3, 6, 14, 0.92) 0%, rgba(3, 6, 14, 0.56) 72%, transparent 100%);
+      border-bottom: 1px solid rgba(112, 165, 255, 0.14);
+      backdrop-filter: blur(12px);
+      z-index: 40;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .topbar-crumb-root { color: var(--text-secondary); font-weight: 600; }
+    .topbar-crumb-sep { opacity: 0.45; }
+    .topbar-crumb-current { color: var(--cyan); font-weight: 600; }
+
+    /* "RAKS OMNIVERSE IS LIVE" in place of "WELCOME, COMMANDER" */
+    .topbar-center-live {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.38em;
+      font-family: var(--font-display);
+      font-size: clamp(15px, 1.9vw, 23px);
+      font-weight: 900;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow:
+        0 0 10px rgba(255, 255, 255, 0.95),
+        0 0 26px rgba(142, 200, 246, 0.85),
+        0 0 54px rgba(72, 223, 255, 0.55);
+      text-align: center;
+      animation: liveTitleGlow 2.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes liveTitleGlow {
+      from {
+        text-shadow:
+          0 0 10px rgba(255, 255, 255, 0.9),
+          0 0 24px rgba(142, 200, 246, 0.72),
+          0 0 46px rgba(72, 223, 255, 0.42);
+      }
+      to {
+        text-shadow:
+          0 0 16px rgba(255, 255, 255, 1),
+          0 0 36px rgba(142, 200, 246, 0.95),
+          0 0 70px rgba(72, 223, 255, 0.72);
+      }
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-right: 92px;
+    }
+
+    .topbar-btn {
+      cursor: pointer;
+      border: 1px solid rgba(120, 175, 255, 0.26);
+      background: rgba(10, 18, 36, 0.78);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      padding: 7px 13px;
+      border-radius: 9px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    .topbar-btn:hover {
+      border-color: rgba(72, 223, 255, 0.7);
+      background: rgba(20, 36, 68, 0.9);
+      box-shadow: 0 0 16px rgba(72, 223, 255, 0.25);
+    }
+    .topbar-btn.primary {
+      border-color: rgba(72, 223, 255, 0.58);
+      background: linear-gradient(135deg, rgba(72, 223, 255, 0.22), rgba(136, 85, 255, 0.24));
+      color: #ffffff;
+    }
+
+    #cosmic-map-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #cosmic-map-canvas:active { cursor: grabbing; }
+
+    #galaxy-hud-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 35;
+      overflow: hidden;
+    }
+
+    .galaxy-hud-tag {
+      position: absolute;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: rgba(4, 8, 18, 0.72);
+      border: 1px solid rgba(160, 200, 255, 0.24);
+      backdrop-filter: blur(8px);
+      text-align: center;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.35s ease;
+      white-space: nowrap;
+    }
+    .galaxy-hud-tag:hover {
+      transform: translate(-50%, -2px) scale(1.05);
+      border-color: var(--gal-accent, #48dfff);
+      box-shadow: 0 0 20px rgba(72, 223, 255, 0.32);
+    }
+    .galaxy-hud-code {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      color: var(--gal-accent, #48dfff);
+      font-weight: 600;
+    }
+    .galaxy-hud-name {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.05em;
+    }
+    .galaxy-hud-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .map-hud-card {
+      position: fixed;
+      top: 84px;
+      left: 22px;
+      width: min(330px, calc(100vw - 44px));
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: rgba(6, 10, 22, 0.78);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      z-index: 38;
+    }
+    .map-hud-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+    .map-hud-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+    .map-hud-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      object-fit: cover;
+      border: 1px solid rgba(120, 180, 255, 0.32);
+      background: radial-gradient(circle at 35% 35%, #48dfff, #4c1d95);
+    }
+    .map-hud-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+    .map-hud-stats {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: rgba(186, 222, 255, 0.88);
+      padding-top: 10px;
+      border-top: 1px solid rgba(120, 175, 255, 0.16);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    #galaxy-inspector {
+      position: fixed;
+      top: 84px;
+      right: 22px;
+      width: min(320px, calc(100vw - 44px));
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: rgba(6, 10, 22, 0.84);
+      border: 1px solid rgba(120, 175, 255, 0.28);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+      z-index: 39;
+      opacity: 0;
+      transform: translateX(18px);
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    #galaxy-inspector.open {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+    .inspector-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .inspector-code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .inspector-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .inspector-close {
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .inspector-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+    .inspector-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .map-bottom-bar {
+      position: fixed;
+      left: 22px;
+      right: 22px;
+      bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      z-index: 38;
+      pointer-events: none;
+    }
+    .galaxy-quick-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(6, 10, 22, 0.78);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(14px);
+    }
+    .dock-pill {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(140, 180, 255, 0.18);
+      background: rgba(16, 24, 46, 0.66);
+      color: var(--text-secondary);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.22s ease;
+    }
+    .dock-pill:hover,
+    .dock-pill.active {
+      color: #ffffff;
+      border-color: rgba(72, 223, 255, 0.65);
+      background: rgba(30, 50, 88, 0.82);
+    }
+    .dock-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      box-shadow: 0 0 10px currentColor;
+    }
+    .map-camera-controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 12px;
+      background: rgba(6, 10, 22, 0.78);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(14px);
+    }
+    .cam-btn {
+      cursor: pointer;
+      border: 1px solid rgba(140, 180, 255, 0.2);
+      background: rgba(14, 22, 42, 0.74);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+    .cam-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+  </style>
+</head>
+<body>
+  <button id="audio-badge" type="button" title="Toggle Sound">AUDIO: ON</button>
+
+  <!-- ============================================================
+       STAGE 0: RAKS OMNIVERSE ZOOM-IN LOADING SCREEN (PAUSED UNTIL DOUBLE-CLICK)
+       ============================================================ -->
+  <div id="omniverse-intro" class="paused">
+    <canvas id="intro-starfield-canvas"></canvas>
+    <div class="intro-center-stage">
+      <div class="intro-horizon-beam"></div>
+      <div class="intro-title-wrap">
+        <div class="intro-title-main">RAKS OMNIVERSE</div>
+        <div class="intro-subtitle-track">A UNIVERSE OF IDEAS</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       STAGE 1: AUTO-PLAYING SPOTLIGHT TUTORIAL (30s TOTAL WITH INTRO)
+       ============================================================ -->
+  <div id="tutorial-stage">
+    <div class="tut-app-shell">
+      <header class="tut-topbar">
+        <div class="tut-crumb">
+          <span>Omniverse</span>
+          <span>/</span>
+          <strong id="tut-topbar-crumb">Cosmic Map</strong>
+        </div>
+        <div class="tut-top-center">RAKS OMNIVERSE · GUIDED TOUR</div>
+        <div style="width:120px;"></div>
+      </header>
+
+      <!-- Scene 1: 3D Cosmic Map (4 Club Galaxies) -->
+      <section class="tut-scene active" id="tut-scene-map">
+        <canvas id="tut-map-canvas"></canvas>
+      </section>
+
+      <!-- Scene 2: A Star in a Galaxy -->
+      <section class="tut-scene" id="tut-scene-star">
+        <div class="tut-star-stage">
+          <div class="tut-star-card" id="tut-star-target">
+            <div class="tut-star-orb-wrap">
+              <div class="tut-star-orb"></div>
+              <span class="tut-eyebrow" style="margin-bottom:0;">TECHHUB · STAR</span>
+            </div>
+            <div>
+              <div class="tut-eyebrow">STUDENT PROJECT STAR</div>
+              <h2 class="tut-page-title" style="font-size:26px;margin-bottom:10px;">Autonomous Line-Following Rover</h2>
+              <p class="tut-page-desc" style="margin-bottom:0;">Built with an 8-channel IR sensor array and tuned PID control loops to navigate campus robotics tracks autonomously.</p>
+              <div class="tut-star-meta-row">
+                <span class="tut-star-pill">Explorer · Aarav S.</span>
+                <span class="tut-star-pill spark">✦ 6 Sparks · Radiant Star</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 3: Constellations -->
+      <section class="tut-scene" id="tut-scene-constellation">
+        <div class="tut-const-stage">
+          <div class="tut-const-frame" id="tut-const-target">
+            <canvas id="tut-const-canvas" width="860" height="460"></canvas>
+            <div class="tut-const-badge">CONSTELLATION · SMART CAMPUS &amp; ROBOTICS</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 4: Mission Control (Original Clean Layout + Input Boxes) -->
+      <section class="tut-scene" id="tut-scene-missions">
+        <div class="tut-page-wrap">
+          <div class="tut-eyebrow">MISSIONS</div>
+          <h2 class="tut-page-title">Mission Control</h2>
+          <p class="tut-page-desc">Launch new student projects as Missions, attach links and evidence, and track mentor approvals until they ignite into permanent Stars.</p>
+          <div id="tut-missions-target">
+            <div class="tut-wizard-steps">
+              <div class="tut-wizard-pill active">01 · Project Brief</div>
+              <div class="tut-wizard-pill">02 · Select Club Galaxy</div>
+              <div class="tut-wizard-pill">03 · Attach Media</div>
+              <div class="tut-wizard-pill">04 · Ignite Star</div>
+            </div>
+            <div class="tut-mission-card">
+              <div class="tut-input-group">
+                <label class="tut-input-label">Project Title</label>
+                <input class="tut-input-box" type="text" readonly value="Solar-Powered Micro Weather Station" />
+              </div>
+              <div class="tut-input-group">
+                <label class="tut-input-label">Club Galaxy</label>
+                <input class="tut-input-box" type="text" readonly value="Elements (Science &amp; Discovery)" />
+              </div>
+              <div class="tut-input-group full">
+                <label class="tut-input-label">Mission Brief &amp; Impact</label>
+                <textarea class="tut-textarea-box" readonly>Real-time campus temperature, humidity, and air-quality telemetry powered by a compact solar panel.</textarea>
+              </div>
+              <div class="tut-input-group full">
+                <label class="tut-input-label">Attached Evidence &amp; Media</label>
+                <input class="tut-input-box" type="text" readonly value="Prototype Demo Video · Sensor Calibration Log · Build Photos" />
+              </div>
+              <div class="tut-form-footer">
+                <span style="font-family:var(--font-mono);font-size:11.5px;color:#34D399;">STATUS · READY FOR MENTOR REVIEW</span>
+                <button type="button" class="tut-submit-btn">Launch Mission →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 5: Cosmo — Raks AI Agent -->
+      <section class="tut-scene" id="tut-scene-cosmo">
+        <div class="tut-cosmo-stage">
+          <div class="tut-cosmo-card" id="tut-cosmo-target">
+            <img class="tut-cosmo-img" src="../public/cosmo_icon.png" alt="Cosmo — Raks AI Agent" />
+            <div class="tut-cosmo-title">Cosmo — Raks AI Agent</div>
+            <div class="tut-cosmo-caption">
+              Your voice &amp; chat guide to Raks Pallikkoodam — ask about Elements, TechHub, Poetry, Math, student stars, and missions.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Spotlight Ring & Glass Popover -->
+      <div class="tour-spotlight-ring" id="tour-spotlight-ring"></div>
+      <div class="tour-popover" id="tour-popover">
+        <div class="tour-header-row">
+          <span class="tour-eyebrow" id="tour-eyebrow">3D COSMIC MAP</span>
+          <button type="button" class="tour-skip-btn" id="tour-skip-btn">Skip →</button>
+        </div>
+        <h3 class="tour-title" id="tour-title">Explore Club Galaxies</h3>
+        <p class="tour-body" id="tour-body"></p>
+        <div class="tour-progress-track">
+          <div class="tour-progress-fill" id="tour-progress-fill"></div>
+        </div>
+        <div class="tour-footer">
+          <div class="tour-dots" id="tour-dots"></div>
+          <span id="tour-timer-label">AUTO-PLAYING TOUR</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       CEREMONY FX CANVAS (STARFIELD, RED ROCKET, EXPLODING STAR CONFETTI)
+       ============================================================ -->
+  <canvas id="ceremony-canvas"></canvas>
+
+  <!-- ============================================================
+       STAGE 2 & 3: LAUNCH BUTTON + SCROLL-UP COUNTDOWN (5 4 3 2 1)
+       ============================================================ -->
+  <div id="launch-stage-wrapper">
+    <div id="scroll-track">
+      <section class="ceremony-screen" id="trigger-screen">
+        <div class="launch-eyebrow">RAKS OMNIVERSE · IGNITION SEQUENCE</div>
+        <div class="red-btn-shell">
+          <div class="red-btn-ring"></div>
+          <div class="red-btn-ring ring-2"></div>
+          <button id="launch-trigger-btn" type="button">LAUNCH RAKS OMNIVERSE</button>
+        </div>
+        <div class="launch-subnote">CLICK TO INITIATE LAUNCH</div>
+      </section>
+
+      <section class="ceremony-screen" id="countdown-screen">
+        <div class="countdown-status" id="countdown-status">T-MINUS IGNITION SEQUENCE</div>
+        <div id="countdown-stage">
+          <div id="countdown-number">5</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       STAGE 5: LIVE HOME PAGE (ALL 4 GALAXIES + "RAKS OMNIVERSE IS LIVE")
+       ============================================================ -->
+  <div id="home-replica">
+    <header class="replica-topbar">
+      <div class="topbar-left">
+        <span class="topbar-crumb-root">Omniverse</span>
+        <span class="topbar-crumb-sep">/</span>
+        <span class="topbar-crumb-current">Cosmic Map</span>
+      </div>
+      <div class="topbar-center-live">RAKS OMNIVERSE IS LIVE</div>
+      <div class="topbar-right">
+        <a class="topbar-btn primary" href="../">Open Omniverse</a>
+      </div>
+    </header>
+
+    <canvas id="cosmic-map-canvas"></canvas>
+    <div id="galaxy-hud-layer"></div>
+
+    <aside class="map-hud-card">
+      <div class="map-hud-eyebrow">DEEP SPACE OBSERVATORY</div>
+      <div class="map-hud-title">
+        <img class="raks-wordmark hud-logo" src="../public/logo.webp" alt="RAKS" />
+        <span>Omniverse</span>
+      </div>
+      <p class="map-hud-desc" style="margin-bottom:0;">
+        Click any club galaxy to zoom into its star system and explore student projects and constellations.
+      </p>
+    </aside>
+
+    <aside id="galaxy-inspector">
+      <div class="inspector-head">
+        <div>
+          <div class="inspector-code" id="inspector-code">GAL-MATH-01</div>
+          <div class="inspector-title" id="inspector-title">Math Galaxy</div>
+        </div>
+        <button class="inspector-close" id="inspector-close" type="button" aria-label="Close">×</button>
+      </div>
+      <p class="inspector-desc" id="inspector-desc"></p>
+      <div class="inspector-meta" id="inspector-meta"></div>
+    </aside>
+
+    <div class="map-bottom-bar">
+      <div class="galaxy-quick-dock" id="galaxy-quick-dock"></div>
+      <div class="map-camera-controls">
+        <button class="cam-btn" id="cam-zoom-in" type="button" title="Zoom In">+</button>
+        <button class="cam-btn" id="cam-zoom-out" type="button" title="Zoom Out">−</button>
+        <button class="cam-btn" id="cam-reset" type="button">Reset View</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ==============================================================
+         1. CINEMATIC SOUND ENGINE (MATURE, HANS-ZIMMER / SPACEX GRADE)
+         ============================================================== */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.master = null;
+          this.muted = false;
+          this.noiseBuffer = null;
+          this.tensionDrone = null;
+        }
+
+        ensureContext() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            this.ctx = new AudioCtx();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = this.muted ? 0 : 0.88;
+            this.master.connect(this.ctx.destination);
+            this.noiseBuffer = this._createPinkNoiseBuffer(4.0);
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          return this.ctx;
+        }
+
+        setMuted(muted) {
+          this.muted = muted;
+          if (this.master && this.ctx) {
+            this.master.gain.setTargetAtTime(muted ? 0 : 0.88, this.ctx.currentTime, 0.03);
+          }
+        }
+
+        _createPinkNoiseBuffer(seconds) {
+          const sr = this.ctx.sampleRate;
+          const length = Math.floor(sr * seconds);
+          const buf = this.ctx.createBuffer(1, length, sr);
+          const data = buf.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.997 * b0 + white * 0.029;
+            b1 = 0.985 * b1 + white * 0.032;
+            b2 = 0.950 * b2 + white * 0.048;
+            data[i] = (b0 + b1 + b2 + white * 0.16) * 1.4;
+          }
+          return buf;
+        }
+
+        // Deep space swell when intro zoom starts on double-click
+        playIntroSwell() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          [55, 82.41, 110, 164.81].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+            osc.type = idx < 2 ? 'sawtooth' : 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(140, now);
+            filter.frequency.exponentialRampToValueAtTime(680, now + 1.8);
+            filter.frequency.exponentialRampToValueAtTime(180, now + 3.6);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(idx < 2 ? 0.08 : 0.1, now + 1.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 3.7);
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.master);
+            osc.start(now);
+            osc.stop(now + 3.8);
+          });
+        }
+
+        // Subtle glass transition click during tutorial steps
+        playSoftStepCue() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(120, now + 0.16);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.06, now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+
+        // Heavy mission-control lock on clicking LAUNCH RAKS OMNIVERSE
+        playButtonEngage() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          // Deep sub-drop
+          const sub = ctx.createOscillator();
+          const sg = ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(92, now);
+          sub.frequency.exponentialRampToValueAtTime(32, now + 0.65);
+          sg.gain.setValueAtTime(0.6, now);
+          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+          sub.connect(sg);
+          sg.connect(this.master);
+          sub.start(now);
+          sub.stop(now + 0.75);
+
+          // Filtered air-release whoosh
+          const n = ctx.createBufferSource();
+          n.buffer = this.noiseBuffer;
+          const lpf = ctx.createBiquadFilter();
+          lpf.type = 'lowpass';
+          lpf.frequency.setValueAtTime(900, now);
+          lpf.frequency.exponentialRampToValueAtTime(180, now + 0.7);
+          const ng = ctx.createGain();
+          ng.gain.setValueAtTime(0.24, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+          n.connect(lpf);
+          lpf.connect(ng);
+          ng.connect(this.master);
+          n.start(now);
+          n.stop(now + 0.75);
+        }
+
+        // Dark cinematic tension drone running underneath 5 -> 1 countdown
+        startCountdownDrone(totalDurationSec = 5.2) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          this.stopCountdownDrone();
+          const now = ctx.currentTime;
+
+          const masterDroneGain = ctx.createGain();
+          masterDroneGain.gain.setValueAtTime(0.001, now);
+          masterDroneGain.gain.linearRampToValueAtTime(0.22, now + 1.0);
+          masterDroneGain.gain.linearRampToValueAtTime(0.36, now + totalDurationSec - 0.35);
+          masterDroneGain.gain.exponentialRampToValueAtTime(0.001, now + totalDurationSec);
+          masterDroneGain.connect(this.master);
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(110, now);
+          filter.frequency.exponentialRampToValueAtTime(520, now + totalDurationSec - 0.3);
+          filter.Q.value = 2.2;
+          filter.connect(masterDroneGain);
+
+          const oscs = [55.0, 55.35, 82.41, 110.0].map((f, i) => {
+            const o = ctx.createOscillator();
+            o.type = i < 2 ? 'sawtooth' : 'triangle';
+            o.frequency.setValueAtTime(f, now);
+            o.frequency.linearRampToValueAtTime(f * 1.04, now + totalDurationSec);
+            o.connect(filter);
+            o.start(now);
+            o.stop(now + totalDurationSec + 0.05);
+            return o;
+          });
+
+          this.tensionDrone = { oscs, gain: masterDroneGain };
+        }
+
+        stopCountdownDrone() {
+          if (!this.tensionDrone) return;
+          try {
+            this.tensionDrone.oscs.forEach((o) => o.stop());
+          } catch {}
+          this.tensionDrone = null;
+        }
+
+        // Mature, cinematic Hans-Zimmer style countdown pulse (deep brassy braaam + muted analog tick)
+        playCountdownTick(num) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const intensity = (6 - num) / 5; // 0.2 -> 1.0
+
+          // 1) Deep cinema sub-thump (chest-rattling, no childish beep)
+          const sub = ctx.createOscillator();
+          const subGain = ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(84 + intensity * 18, now);
+          sub.frequency.exponentialRampToValueAtTime(30, now + 0.58);
+          subGain.gain.setValueAtTime(0.55 + intensity * 0.28, now);
+          subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+          sub.connect(subGain);
+          subGain.connect(this.master);
+          sub.start(now);
+          sub.stop(now + 0.72);
+
+          // 2) Dark detuned brassy "BRAAAM" swell
+          const rootFreq = num === 1 ? 65.41 : 55.0; // A1 -> C2 on final beat
+          [-0.45, 0.45].forEach((detuneHz) => {
+            const brass = ctx.createOscillator();
+            const lpf = ctx.createBiquadFilter();
+            const bGain = ctx.createGain();
+            brass.type = 'sawtooth';
+            brass.frequency.setValueAtTime(rootFreq + detuneHz, now);
+
+            lpf.type = 'lowpass';
+            lpf.frequency.setValueAtTime(140, now);
+            lpf.frequency.exponentialRampToValueAtTime(320 + intensity * 380, now + 0.14);
+            lpf.frequency.exponentialRampToValueAtTime(110, now + 0.78);
+            lpf.Q.value = 1.8;
+
+            bGain.gain.setValueAtTime(0.001, now);
+            bGain.gain.linearRampToValueAtTime(0.14 + intensity * 0.1, now + 0.05);
+            bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.82);
+
+            brass.connect(lpf);
+            lpf.connect(bGain);
+            bGain.connect(this.master);
+            brass.start(now);
+            brass.stop(now + 0.85);
+          });
+
+          // 3) Crisp dark mission-control clock click (short filtered transient, NOT a high beep)
+          const click = ctx.createBufferSource();
+          click.buffer = this.noiseBuffer;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(620 + intensity * 240, now);
+          bp.Q.value = 3.2;
+          const cg = ctx.createGain();
+          cg.gain.setValueAtTime(0.28, now);
+          cg.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+          click.connect(bp);
+          bp.connect(cg);
+          cg.connect(this.master);
+          click.start(now);
+          click.stop(now + 0.08);
+        }
+
+        // Roaring rocket thruster launch
+        playRocketLaunch(durationSec = 1.75) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          const noise = ctx.createBufferSource();
+          noise.buffer = this.noiseBuffer;
+          noise.loop = true;
+
+          const lowpass = ctx.createBiquadFilter();
+          lowpass.type = 'lowpass';
+          lowpass.frequency.setValueAtTime(180, now);
+          lowpass.frequency.exponentialRampToValueAtTime(2200, now + durationSec * 0.75);
+          lowpass.frequency.exponentialRampToValueAtTime(3200, now + durationSec);
+
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.01, now);
+          nGain.gain.linearRampToValueAtTime(0.56, now + 0.2);
+          nGain.gain.setValueAtTime(0.6, now + durationSec * 0.8);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + durationSec + 0.14);
+
+          noise.connect(lowpass);
+          lowpass.connect(nGain);
+          nGain.connect(this.master);
+          noise.start(now);
+          noise.stop(now + durationSec + 0.18);
+
+          const rumble = ctx.createOscillator();
+          const rFilter = ctx.createBiquadFilter();
+          const rGain = ctx.createGain();
+          rumble.type = 'sawtooth';
+          rumble.frequency.setValueAtTime(42, now);
+          rumble.frequency.exponentialRampToValueAtTime(118, now + durationSec);
+          rFilter.type = 'lowpass';
+          rFilter.frequency.value = 190;
+          rGain.gain.setValueAtTime(0.01, now);
+          rGain.gain.linearRampToValueAtTime(0.35, now + 0.18);
+          rGain.gain.exponentialRampToValueAtTime(0.001, now + durationSec + 0.1);
+          rumble.connect(rFilter);
+          rFilter.connect(rGain);
+          rGain.connect(this.master);
+          rumble.start(now);
+          rumble.stop(now + durationSec + 0.12);
+        }
+
+        // Grand cinematic star-confetti explosion + lush orchestral/glass reveal chord
+        playStarConfettiExplosion() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          // 1) Massive sub-bass shockwave boom
+          const boom = ctx.createOscillator();
+          const bg = ctx.createGain();
+          boom.type = 'sine';
+          boom.frequency.setValueAtTime(132, now);
+          boom.frequency.exponentialRampToValueAtTime(26, now + 1.05);
+          bg.gain.setValueAtTime(0.85, now);
+          bg.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+          boom.connect(bg);
+          bg.connect(this.master);
+          boom.start(now);
+          boom.stop(now + 1.2);
+
+          // 2) Air-burst crack & shimmer wash
+          const burst = ctx.createBufferSource();
+          burst.buffer = this.noiseBuffer;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(1400, now);
+          bp.frequency.exponentialRampToValueAtTime(260, now + 1.35);
+          bp.Q.value = 0.65;
+          const bng = ctx.createGain();
+          bng.gain.setValueAtTime(0.52, now);
+          bng.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+          burst.connect(bp);
+          bp.connect(bng);
+          bng.connect(this.master);
+          burst.start(now);
+          burst.stop(now + 1.5);
+
+          // 3) Cascading star-confetti crystalline sparkles
+          const shimmer = [880, 1108.73, 1318.51, 1760, 2217.46, 2637.02];
+          for (let i = 0; i < 18; i++) {
+            const d = 0.08 + Math.random() * 1.15;
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(shimmer[i % shimmer.length], now + d);
+            g.gain.setValueAtTime(0.001, now + d);
+            g.gain.linearRampToValueAtTime(0.055, now + d + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.45);
+            o.connect(g);
+            g.connect(this.master);
+            o.start(now + d);
+            o.stop(now + d + 0.48);
+          }
+
+          // 4) Majestic wide cinematic A-major9 reveal chord
+          const chord = [110.0, 164.81, 220.0, 277.18, 329.63, 440.0, 493.88];
+          chord.forEach((f, idx) => {
+            const o = ctx.createOscillator();
+            const lpf = ctx.createBiquadFilter();
+            const g = ctx.createGain();
+            o.type = idx < 2 ? 'sawtooth' : 'triangle';
+            o.frequency.setValueAtTime(f, now + 0.06);
+            lpf.type = 'lowpass';
+            lpf.frequency.setValueAtTime(380, now + 0.06);
+            lpf.frequency.exponentialRampToValueAtTime(2400, now + 0.9);
+            lpf.frequency.exponentialRampToValueAtTime(950, now + 3.4);
+            g.gain.setValueAtTime(0.001, now + 0.06);
+            g.gain.linearRampToValueAtTime(idx < 2 ? 0.1 : 0.075, now + 0.35);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 3.6);
+            o.connect(lpf);
+            lpf.connect(g);
+            g.connect(this.master);
+            o.start(now + 0.06);
+            o.stop(now + 3.7);
+          });
+        }
+      }
+
+      const sound = new SoundEngine();
+      const audioBadge = document.getElementById('audio-badge');
+      audioBadge.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const nextMuted = !sound.muted;
+        sound.setMuted(nextMuted);
+        audioBadge.textContent = nextMuted ? 'AUDIO: OFF' : 'AUDIO: ON';
+      });
+
+      // Universal image fallbacks across file:// and http://localhost:3000/launch
+      const logoFallbacks = ['../public/logo.webp', '/logo.webp', '../public/raks-logo.png', '/raks-logo.png'];
+      document.querySelectorAll('img.raks-wordmark').forEach((img) => {
+        let idx = 0;
+        img.addEventListener('error', () => {
+          idx += 1;
+          if (idx < logoFallbacks.length) {
+            img.src = logoFallbacks[idx];
+          }
+        });
+      });
+      const cosmoFallbacks = ['../public/cosmo_icon.png', '/cosmo_icon.png'];
+      document.querySelectorAll('img.tut-cosmo-img').forEach((img) => {
+        let idx = 0;
+        img.addEventListener('error', () => {
+          idx += 1;
+          if (idx < cosmoFallbacks.length) {
+            img.src = cosmoFallbacks[idx];
+          }
+        });
+      });
+
+      function wait(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      /* ==============================================================
+         2. STAGE 0: PAUSED INTRO LOADING SCREEN -> DOUBLE-CLICK TO START
+         ============================================================== */
+      const introOverlay = document.getElementById('omniverse-intro');
+      const introCanvas = document.getElementById('intro-starfield-canvas');
+      const introCtx = introCanvas.getContext('2d');
+      let introStarsActive = true;
+      let introTriggered = false;
+      const introStars = [];
+
+      function resizeIntroCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        introCanvas.width = Math.floor(w * dpr);
+        introCanvas.height = Math.floor(h * dpr);
+        introCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        introStars.length = 0;
+        for (let i = 0; i < 180; i++) {
+          introStars.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            size: 0.6 + Math.random() * 1.4,
+            alpha: 0.18 + Math.random() * 0.78,
+            vx: -0.15 - Math.random() * 0.35
+          });
+        }
+      }
+      resizeIntroCanvas();
+      window.addEventListener('resize', resizeIntroCanvas);
+
+      function renderIntroStarfield() {
+        if (!introStarsActive) return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        introCtx.fillStyle = '#000000';
+        introCtx.fillRect(0, 0, w, h);
+
+        const speedMult = introOverlay.classList.contains('playing') ? 4.2 : 0.45;
+        for (const s of introStars) {
+          s.x += s.vx * speedMult;
+          if (s.x < 0) s.x = w;
+          introCtx.globalAlpha = s.alpha;
+          introCtx.fillStyle = '#ffffff';
+          introCtx.fillRect(s.x, s.y, s.size, s.size);
+        }
+        introCtx.globalAlpha = 1;
+        requestAnimationFrame(renderIntroStarfield);
+      }
+      requestAnimationFrame(renderIntroStarfield);
+
+      introOverlay.addEventListener('dblclick', async () => {
+        if (introTriggered) return;
+        introTriggered = true;
+        sound.ensureContext();
+        sound.playIntroSwell();
+
+        introOverlay.classList.remove('paused');
+        introOverlay.classList.add('playing');
+
+        // Exact 3.8s intro zoom animation
+        await wait(3350);
+        introOverlay.classList.add('fade-out');
+        startAutoplayTutorial(); // Begins smoothly as intro crossfades out
+        await wait(700);
+        introStarsActive = false;
+        introOverlay.style.display = 'none';
+      });
+
+      /* ==============================================================
+         3. STAGE 1: AUTO-PLAYING SPOTLIGHT TUTORIAL (26.2s -> 30s TOTAL)
+         ============================================================== */
+      const tutorialStage = document.getElementById('tutorial-stage');
+      const tourRing = document.getElementById('tour-spotlight-ring');
+      const tourPopover = document.getElementById('tour-popover');
+      const tourEyebrow = document.getElementById('tour-eyebrow');
+      const tourTitle = document.getElementById('tour-title');
+      const tourBody = document.getElementById('tour-body');
+      const tourFill = document.getElementById('tour-progress-fill');
+      const tourDots = document.getElementById('tour-dots');
+      const tourTimerLabel = document.getElementById('tour-timer-label');
+      const tutCrumb = document.getElementById('tut-topbar-crumb');
+
+      const TUTORIAL_STEPS = [
+        {
+          scene: 'tut-scene-map',
+          crumb: 'Cosmic Map',
+          eyebrow: '3D COSMIC MAP',
+          title: 'Explore Club Galaxies',
+          body: 'Drag anywhere to orbit deep space and click Elements, TechHub, Poetry, or Math to fly inside its star system.',
+          duration: 5200,
+          getRect: () => {
+            const w = Math.min(window.innerWidth * 0.78, 920);
+            const h = Math.min(window.innerHeight * 0.62, 540);
+            return { left: (window.innerWidth - w) / 2, top: (window.innerHeight - h) / 2, width: w, height: h };
+          },
+          pad: 0,
+          radius: 24
+        },
+        {
+          scene: 'tut-scene-star',
+          crumb: 'TechHub · Star',
+          eyebrow: 'STUDENT STAR',
+          title: 'A Star in a Galaxy',
+          body: 'Every approved student project shines as a Star inside its club galaxy—click to inspect the build and award Sparks.',
+          duration: 5300,
+          getRect: () => document.getElementById('tut-star-target').getBoundingClientRect(),
+          pad: 10,
+          radius: 20
+        },
+        {
+          scene: 'tut-scene-constellation',
+          crumb: 'TechHub · Constellations',
+          eyebrow: 'CONSTELLATIONS',
+          title: 'Connected Constellations',
+          body: 'Related student Stars connect into glowing Constellations inside a galaxy to showcase collaborative themes.',
+          duration: 5200,
+          getRect: () => document.getElementById('tut-const-target').getBoundingClientRect(),
+          pad: 10,
+          radius: 20
+        },
+        {
+          scene: 'tut-scene-missions',
+          crumb: 'Mission Control',
+          eyebrow: 'MISSIONS',
+          title: 'Mission Control',
+          body: 'Fill in your project title, club galaxy, brief, and evidence to launch a Mission—once approved, it ignites into a permanent Star.',
+          duration: 5300,
+          getRect: () => document.getElementById('tut-missions-target').getBoundingClientRect(),
+          pad: 12,
+          radius: 16
+        },
+        {
+          scene: 'tut-scene-cosmo',
+          crumb: 'Cosmo AI',
+          eyebrow: 'AI AGENT',
+          title: 'Cosmo — Raks AI Agent',
+          body: 'Talk or chat with Cosmo anytime—your interactive Raks Pallikkoodam guide for club galaxies, student projects, and stars.',
+          duration: 5200,
+          getRect: () => document.getElementById('tut-cosmo-target').getBoundingClientRect(),
+          pad: 12,
+          radius: 26
+        }
+      ];
+
+      let tutorialRunning = false;
+      let tutorialSkipped = false;
+      let tutAnimActive = false;
+
+      // Render live Club Galaxies & Constellation canvases inside tutorial
+      function startTutorialPreviewCanvases() {
+        tutAnimActive = true;
+        const mapCv = document.getElementById('tut-map-canvas');
+        const mCtx = mapCv.getContext('2d');
+        const constCv = document.getElementById('tut-const-canvas');
+        const csCtx = constCv.getContext('2d');
+        const constNodes = [
+          { x: 150, y: 295, label: 'Solar Sensor', color: '#34D399' },
+          { x: 300, y: 175, label: 'Air Quality Grid', color: '#8EC8F6' },
+          { x: 455, y: 260, label: 'Autonomous Rover', color: '#48DFFF' },
+          { x: 585, y: 150, label: 'Campus Digital Twin', color: '#FFD477' },
+          { x: 715, y: 285, label: 'Telemetry Hub', color: '#C084FC' }
+        ];
+        const constEdges = [[0, 1], [1, 2], [2, 3], [3, 4], [1, 3], [0, 2]];
+
+        const sizeTutCanvases = () => {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const w = window.innerWidth;
+          const h = window.innerHeight - 60;
+          mapCv.width = Math.floor(w * dpr);
+          mapCv.height = Math.floor(h * dpr);
+          mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        sizeTutCanvases();
+        window.addEventListener('resize', sizeTutCanvases);
+
+        const tStars = Array.from({ length: 240 }, () => ({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * (window.innerHeight - 60),
+          r: 0.6 + Math.random() * 1.5,
+          a: 0.25 + Math.random() * 0.72
+        }));
+
+        // Pre-build spiral galaxy sprites for all 4 club galaxies inside the spotlight focus box
+        const tutSlots = [
+          { ox: -0.25, oy: -0.23 },
+          { ox: 0.25, oy: -0.23 },
+          { ox: -0.25, oy: 0.21 },
+          { ox: 0.25, oy: 0.21 }
+        ];
+        const tutGalaxies = LAUNCH_GALAXIES.map((g, idx) => ({
+          ...g,
+          sprite: createGalaxySprite(g),
+          ox: tutSlots[idx % tutSlots.length].ox,
+          oy: tutSlots[idx % tutSlots.length].oy,
+          spin: idx * 1.2
+        }));
+
+        let t = 0;
+        function tick() {
+          if (!tutAnimActive) return;
+          t += 0.014;
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const mw = vw;
+          const mh = vh - 60;
+
+          // All 4 Club Galaxies inside the spotlight box
+          mCtx.fillStyle = '#000000';
+          mCtx.fillRect(0, 0, mw, mh);
+          for (const s of tStars) {
+            mCtx.globalAlpha = s.a * (0.65 + 0.35 * Math.sin(t * 2 + s.x));
+            mCtx.fillStyle = '#ffffff';
+            mCtx.beginPath();
+            mCtx.arc(s.x % mw, s.y % mh, s.r, 0, Math.PI * 2);
+            mCtx.fill();
+          }
+          mCtx.globalAlpha = 1;
+
+          const boxW = Math.min(vw * 0.78, 920);
+          const boxH = Math.min(vh * 0.62, 540);
+          const cx = vw * 0.5;
+          const cy = vh * 0.5 - 60;
+          const galRadius = Math.max(84, Math.min(boxW * 0.13, boxH * 0.20));
+
+          const pts = tutGalaxies.map((g, idx) => ({
+            g,
+            x: cx + g.ox * boxW + Math.cos(t * 0.9 + idx) * 4,
+            y: cy + g.oy * boxH + Math.sin(t * 0.9 + idx) * 3
+          }));
+
+          mCtx.save();
+          mCtx.strokeStyle = 'rgba(142, 200, 246, 0.24)';
+          mCtx.lineWidth = 1;
+          mCtx.setLineDash([4, 6]);
+          mCtx.beginPath();
+          pts.forEach((p, i) => { if (i === 0) mCtx.moveTo(p.x, p.y); else mCtx.lineTo(p.x, p.y); });
+          mCtx.stroke();
+          mCtx.restore();
+
+          pts.forEach(({ g, x, y }) => {
+            g.spin += 0.004;
+            mCtx.save();
+            mCtx.translate(x, y);
+            mCtx.globalCompositeOperation = 'screen';
+
+            const glow = mCtx.createRadialGradient(0, 0, 2, 0, 0, galRadius * 1.18);
+            glow.addColorStop(0, '#ffffff');
+            glow.addColorStop(0.28, g.color);
+            glow.addColorStop(1, 'rgba(0,0,0,0)');
+            mCtx.globalAlpha = 0.54;
+            mCtx.fillStyle = glow;
+            mCtx.beginPath();
+            mCtx.arc(0, 0, galRadius * 1.18, 0, Math.PI * 2);
+            mCtx.fill();
+
+            mCtx.globalAlpha = 1;
+            mCtx.rotate(g.tilt + g.spin);
+            mCtx.drawImage(g.sprite, -galRadius, -galRadius, galRadius * 2, galRadius * 2);
+            mCtx.restore();
+
+            mCtx.save();
+            mCtx.font = '700 15px "Orbitron", sans-serif';
+            mCtx.textAlign = 'center';
+            mCtx.fillStyle = '#ffffff';
+            mCtx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+            mCtx.shadowBlur = 8;
+            mCtx.fillText(g.name, x, y + galRadius * 0.72 + 22);
+            mCtx.font = '500 10.5px "Share Tech Mono", monospace';
+            mCtx.fillStyle = g.color;
+            mCtx.fillText('CLUB GALAXY', x, y + galRadius * 0.72 + 38);
+            mCtx.restore();
+          });
+
+          // Constellation canvas animation
+          csCtx.clearRect(0, 0, 860, 460);
+          const cBg = csCtx.createRadialGradient(430, 230, 10, 430, 230, 380);
+          cBg.addColorStop(0, 'rgba(30, 66, 118, 0.3)');
+          cBg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          csCtx.fillStyle = cBg;
+          csCtx.fillRect(0, 0, 860, 460);
+          for (let i = 0; i < 85; i++) {
+            csCtx.globalAlpha = 0.25 + 0.45 * Math.sin(t * 2 + i);
+            csCtx.fillStyle = '#ffffff';
+            csCtx.fillRect((i * 127) % 860, (i * 73) % 460, 1.5, 1.5);
+          }
+          csCtx.globalAlpha = 1;
+          csCtx.save();
+          csCtx.strokeStyle = 'rgba(255, 212, 119, 0.68)';
+          csCtx.lineWidth = 2;
+          csCtx.shadowColor = '#FFD477';
+          csCtx.shadowBlur = 14;
+          constEdges.forEach(([a, b]) => {
+            csCtx.beginPath();
+            csCtx.moveTo(constNodes[a].x, constNodes[a].y);
+            csCtx.lineTo(constNodes[b].x, constNodes[b].y);
+            csCtx.stroke();
+          });
+          csCtx.restore();
+          constNodes.forEach((n, idx) => {
+            const pulse = 1 + 0.16 * Math.sin(t * 3 + idx * 1.2);
+            const g = csCtx.createRadialGradient(n.x, n.y, 1, n.x, n.y, 26 * pulse);
+            g.addColorStop(0, '#ffffff');
+            g.addColorStop(0.35, n.color);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            csCtx.fillStyle = g;
+            csCtx.beginPath();
+            csCtx.arc(n.x, n.y, 26 * pulse, 0, Math.PI * 2);
+            csCtx.fill();
+            csCtx.fillStyle = '#ffffff';
+            csCtx.beginPath();
+            csCtx.arc(n.x, n.y, 4.8, 0, Math.PI * 2);
+            csCtx.fill();
+            csCtx.font = '600 12px "Share Tech Mono", monospace';
+            csCtx.textAlign = 'center';
+            csCtx.fillStyle = 'rgba(245, 247, 255, 0.92)';
+            csCtx.fillText(n.label, n.x, n.y + 30);
+          });
+
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function positionSpotlight(rect, pad, radius) {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const left = Math.max(8, rect.left - pad);
+        const top = Math.max(8, rect.top - pad);
+        const width = Math.min(vw - left - 8, rect.width + pad * 2);
+        const height = Math.min(vh - top - 8, rect.height + pad * 2);
+
+        tourRing.style.left = `${left}px`;
+        tourRing.style.top = `${top}px`;
+        tourRing.style.width = `${width}px`;
+        tourRing.style.height = `${height}px`;
+        tourRing.style.borderRadius = `${radius}px`;
+
+        const popW = Math.min(420, vw - 32);
+        const popH = 220;
+        let popLeft = left + width + 22;
+        let popTop = top + height / 2 - popH / 2;
+
+        if (popLeft + popW > vw - 16) {
+          popLeft = left - popW - 22;
+        }
+        if (popLeft < 16) {
+          popLeft = Math.max(16, Math.min(vw - popW - 16, left + width / 2 - popW / 2));
+          popTop = top + height + 20;
+          if (popTop + popH > vh - 16) {
+            popTop = Math.max(66, top - popH - 20);
+          }
+        }
+        popTop = Math.max(66, Math.min(vh - popH - 16, popTop));
+
+        tourPopover.style.left = `${popLeft}px`;
+        tourPopover.style.top = `${popTop}px`;
+      }
+
+      async function startAutoplayTutorial() {
+        if (tutorialRunning) return;
+        tutorialRunning = true;
+        tutorialSkipped = false;
+        tutorialStage.classList.add('visible');
+        startTutorialPreviewCanvases();
+
+        const totalTutMs = TUTORIAL_STEPS.reduce((a, s) => a + s.duration, 0);
+        const tutStart = performance.now();
+
+        // Smooth continuous progress bar across the tutorial
+        const progressTick = () => {
+          if (!tutorialRunning || tutorialSkipped) return;
+          const elapsed = performance.now() - tutStart;
+          const pct = Math.min(100, (elapsed / totalTutMs) * 100);
+          tourFill.style.width = `${pct}%`;
+          const remaining = Math.max(0, Math.ceil((totalTutMs - elapsed) / 1000));
+          tourTimerLabel.textContent = `LAUNCH IN ${remaining}s`;
+          if (pct < 100) requestAnimationFrame(progressTick);
+        };
+        requestAnimationFrame(progressTick);
+
+        for (let i = 0; i < TUTORIAL_STEPS.length; i++) {
+          if (tutorialSkipped) break;
+          const step = TUTORIAL_STEPS[i];
+
+          // Switch active backdrop scene
+          document.querySelectorAll('.tut-scene').forEach((s) => s.classList.remove('active'));
+          document.getElementById(step.scene).classList.add('active');
+          tutCrumb.textContent = step.crumb;
+
+          tourPopover.classList.add('step-swap');
+          await wait(140);
+          if (tutorialSkipped) break;
+
+          tourEyebrow.textContent = `${step.eyebrow} · ${i + 1} / ${TUTORIAL_STEPS.length}`;
+          tourTitle.textContent = step.title;
+          tourBody.textContent = step.body;
+          tourDots.innerHTML = TUTORIAL_STEPS.map((_, idx) =>
+            `<span class="tour-dot ${idx === i ? 'active' : idx < i ? 'done' : ''}"></span>`
+          ).join('');
+
+          positionSpotlight(step.getRect(), step.pad, step.radius);
+          tourPopover.classList.remove('step-swap');
+          if (i > 0) sound.playSoftStepCue();
+
+          await wait(step.duration - 140);
+        }
+
+        finishTutorialAndShowLaunchButton();
+      }
+
+      function finishTutorialAndShowLaunchButton() {
+        if (!tutorialRunning) return;
+        tutorialRunning = false;
+        tutAnimActive = false;
+        tutorialStage.classList.remove('visible');
+
+        // Reveal Stage 2: Gleaming red LAUNCH RAKS OMNIVERSE button
+        ceremonyActive = true;
+        requestAnimationFrame(animateCeremony);
+        launchStageWrapper.classList.remove('hidden');
+        launchStageWrapper.classList.add('visible');
+      }
+
+      document.getElementById('tour-skip-btn').addEventListener('click', () => {
+        tutorialSkipped = true;
+        finishTutorialAndShowLaunchButton();
+      });
+
+      /* ==============================================================
+         4. CEREMONY CANVAS (STARFIELD + RED ROCKET + EXPLODING STAR CONFETTI)
+         ============================================================== */
+      const ceremonyCanvas = document.getElementById('ceremony-canvas');
+      const cCtx = ceremonyCanvas.getContext('2d');
+      let cW = window.innerWidth;
+      let cH = window.innerHeight;
+      let ceremonyActive = false;
+      let ceremonyTransparentBg = false; // Becomes true once home page appears so star-confetti rains over it!
+
+      const bgStars = [];
+      const rocketParticles = [];
+      const confettiStars = [];
+      const burstRings = [];
+
+      const rocketState = {
+        active: false,
+        x: 0,
+        y: 0,
+        vy: 0,
+        scale: 1,
+        burstTriggered: false
+      };
+
+      function initBgStars() {
+        bgStars.length = 0;
+        const count = Math.min(400, Math.floor((cW * cH) / 3800));
+        for (let i = 0; i < count; i++) {
+          bgStars.push({
+            x: Math.random() * cW,
+            y: Math.random() * cH,
+            r: 0.45 + Math.random() * 1.65,
+            baseAlpha: 0.25 + Math.random() * 0.72,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.008 + Math.random() * 0.025,
+            driftY: 0.04 + Math.random() * 0.14,
+            hue: Math.random() < 0.15 ? '#ffd8b0' : (Math.random() < 0.2 ? '#b8dcff' : '#ffffff')
+          });
+        }
+      }
+
+      function resizeCeremonyCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cW = window.innerWidth;
+        cH = window.innerHeight;
+        ceremonyCanvas.width = Math.floor(cW * dpr);
+        ceremonyCanvas.height = Math.floor(cH * dpr);
+        cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        initBgStars();
+      }
+      resizeCeremonyCanvas();
+      window.addEventListener('resize', resizeCeremonyCanvas);
+
+      // Draw a crisp glowing 4-point or 5-point star shape (for exploding star-confetti!)
+      function drawStarShape(ctx, x, y, outerR, points, rot, color, alpha, scaleX) {
+        const innerR = outerR * (points === 4 ? 0.34 : 0.44);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.scale(scaleX, 1); // Confetti tumble effect!
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = outerR * 1.4;
+        ctx.beginPath();
+        for (let i = 0; i < points * 2; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const angle = (i * Math.PI) / points - Math.PI / 2;
+          const px = Math.cos(angle) * r;
+          const py = Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function spawnRocketExhaust(x, y) {
+        const colors = ['#ffffff', '#fff2a6', '#ff8c2b', '#ff2a3c', '#ff5266'];
+        for (let i = 0; i < 8; i++) {
+          rocketParticles.push({
+            x: x + (Math.random() - 0.5) * 14,
+            y: y + 48 + Math.random() * 10,
+            vx: (Math.random() - 0.5) * 3.0,
+            vy: 3.8 + Math.random() * 6.5,
+            size: 2.5 + Math.random() * 6.5,
+            alpha: 0.95,
+            decay: 0.025 + Math.random() * 0.026,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+      }
+
+      function spawnStarConfettiWave(cx, cy, count, maxSpeed) {
+        const palette = ['#ffffff', '#ffd477', '#ffe8a3', '#48dfff', '#a78bfa', '#34d399', '#ff5c72'];
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.2 + Math.pow(Math.random(), 0.68) * maxSpeed;
+          confettiStars.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.5,
+            size: 4 + Math.random() * 8.5,
+            points: Math.random() < 0.55 ? 4 : 5,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.16,
+            tumblePhase: Math.random() * Math.PI * 2,
+            tumbleSpeed: 0.08 + Math.random() * 0.14,
+            alpha: 1,
+            decay: 0.0048 + Math.random() * 0.0055,
+            drag: 0.978,
+            gravity: 0.075 + Math.random() * 0.045,
+            color: palette[Math.floor(Math.random() * palette.length)]
+          });
+        }
+      }
+
+      function triggerStarConfettiExplosion(cx, cy) {
+        sound.playStarConfettiExplosion();
+
+        burstRings.push({ x: cx, y: cy, r: 14, maxR: Math.max(cW, cH) * 0.72, alpha: 0.95, color: '#ffffff', width: 5 });
+        burstRings.push({ x: cx, y: cy, r: 8, maxR: Math.max(cW, cH) * 0.52, alpha: 0.88, color: '#ffd477', width: 3.5 });
+        burstRings.push({ x: cx, y: cy, r: 4, maxR: Math.max(cW, cH) * 0.4, alpha: 0.85, color: '#48dfff', width: 2.5 });
+
+        // Primary massive exploding star-confetti blast
+        spawnStarConfettiWave(cx, cy, 220, 17);
+
+        // Secondary celebratory star-confetti bursts across the sky
+        setTimeout(() => {
+          const spots = [
+            [cx - cW * 0.24, cy - cH * 0.06],
+            [cx + cW * 0.24, cy - cH * 0.04],
+            [cx - cW * 0.16, cy + cH * 0.15],
+            [cx + cW * 0.16, cy + cH * 0.14]
+          ];
+          spots.forEach(([px, py]) => {
+            burstRings.push({ x: px, y: py, r: 6, maxR: 210, alpha: 0.65, color: '#ffd477', width: 2 });
+            spawnStarConfettiWave(px, py, 55, 10.5);
+          });
+        }, 320);
+      }
+
+      function drawRedRocket(ctx, x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        const engineGlow = ctx.createRadialGradient(0, 56, 4, 0, 56, 86);
+        engineGlow.addColorStop(0, 'rgba(255, 245, 200, 0.95)');
+        engineGlow.addColorStop(0.28, 'rgba(255, 95, 42, 0.8)');
+        engineGlow.addColorStop(0.62, 'rgba(255, 28, 56, 0.35)');
+        engineGlow.addColorStop(1, 'rgba(255, 20, 40, 0)');
+        ctx.fillStyle = engineGlow;
+        ctx.beginPath();
+        ctx.arc(0, 56, 86, 0, Math.PI * 2);
+        ctx.fill();
+
+        const flameLen = 68 + Math.random() * 34;
+        const flameGrad = ctx.createLinearGradient(0, 42, 0, 42 + flameLen);
+        flameGrad.addColorStop(0, '#ffffff');
+        flameGrad.addColorStop(0.25, '#ffe680');
+        flameGrad.addColorStop(0.65, '#ff4d24');
+        flameGrad.addColorStop(1, 'rgba(255, 20, 40, 0)');
+        ctx.fillStyle = flameGrad;
+        ctx.beginPath();
+        ctx.moveTo(-12, 42);
+        ctx.quadraticCurveTo(0, 42 + flameLen * 1.15, 12, 42);
+        ctx.closePath();
+        ctx.fill();
+
+        const finGrad = ctx.createLinearGradient(-34, 15, 34, 46);
+        finGrad.addColorStop(0, '#ff354d');
+        finGrad.addColorStop(1, '#7a0414');
+        ctx.fillStyle = finGrad;
+        ctx.beginPath();
+        ctx.moveTo(-18, 12); ctx.lineTo(-38, 44); ctx.lineTo(-22, 46); ctx.lineTo(-14, 34); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(18, 12); ctx.lineTo(38, 44); ctx.lineTo(22, 46); ctx.lineTo(14, 34); ctx.closePath(); ctx.fill();
+
+        const bodyGrad = ctx.createLinearGradient(-20, 0, 22, 0);
+        bodyGrad.addColorStop(0, '#8e0518');
+        bodyGrad.addColorStop(0.32, '#ff2c46');
+        bodyGrad.addColorStop(0.55, '#ff7385');
+        bodyGrad.addColorStop(0.8, '#c70922');
+        bodyGrad.addColorStop(1, '#680210');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, -64);
+        ctx.bezierCurveTo(18, -36, 22, -4, 18, 38);
+        ctx.lineTo(-18, 38);
+        ctx.bezierCurveTo(-22, -4, -18, -36, 0, -64);
+        ctx.closePath();
+        ctx.fill();
+
+        const portGrad = ctx.createRadialGradient(-2, -14, 1, 0, -12, 10);
+        portGrad.addColorStop(0, '#ffffff');
+        portGrad.addColorStop(0.45, '#7deaff');
+        portGrad.addColorStop(1, '#1d4ed8');
+        ctx.fillStyle = portGrad;
+        ctx.beginPath();
+        ctx.arc(0, -12, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#2a2f3d';
+        ctx.beginPath();
+        ctx.moveTo(-12, 38); ctx.lineTo(12, 38); ctx.lineTo(15, 45); ctx.lineTo(-15, 45); ctx.closePath(); ctx.fill();
+
+        ctx.restore();
+      }
+
+      let ceremonyTime = 0;
+      function animateCeremony() {
+        if (!ceremonyActive) return;
+        ceremonyTime += 1;
+
+        if (ceremonyTransparentBg) {
+          cCtx.clearRect(0, 0, cW, cH);
+        } else {
+          cCtx.fillStyle = '#000000';
+          cCtx.fillRect(0, 0, cW, cH);
+
+          for (let i = 0; i < bgStars.length; i++) {
+            const s = bgStars[i];
+            s.y += s.driftY;
+            if (s.y > cH + 2) { s.y = -2; s.x = Math.random() * cW; }
+            const twinkle = 0.55 + 0.45 * Math.sin(ceremonyTime * s.speed + s.phase);
+            cCtx.globalAlpha = s.baseAlpha * twinkle;
+            cCtx.fillStyle = s.hue;
+            cCtx.beginPath();
+            cCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            cCtx.fill();
+          }
+          cCtx.globalAlpha = 1;
+        }
+
+        if (rocketState.active) {
+          rocketState.vy += 0.34;
+          rocketState.y -= rocketState.vy;
+          const jitterX = (Math.random() - 0.5) * 3.2;
+          spawnRocketExhaust(rocketState.x + jitterX, rocketState.y);
+          drawRedRocket(cCtx, rocketState.x + jitterX, rocketState.y, rocketState.scale);
+
+          if (rocketState.y <= cH * 0.36 && !rocketState.burstTriggered) {
+            rocketState.burstTriggered = true;
+            rocketState.active = false;
+            onRocketApexBurst(rocketState.x, rocketState.y);
+          }
+        }
+
+        // Rocket exhaust
+        cCtx.save();
+        cCtx.globalCompositeOperation = 'lighter';
+        for (let i = rocketParticles.length - 1; i >= 0; i--) {
+          const p = rocketParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= p.decay;
+          p.size *= 0.985;
+          if (p.alpha <= 0.01) { rocketParticles.splice(i, 1); continue; }
+          cCtx.globalAlpha = p.alpha;
+          cCtx.fillStyle = p.color;
+          cCtx.beginPath();
+          cCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          cCtx.fill();
+        }
+
+        // Shockwave rings
+        for (let i = burstRings.length - 1; i >= 0; i--) {
+          const ring = burstRings[i];
+          ring.r += (ring.maxR - ring.r) * 0.095 + 4;
+          ring.alpha *= 0.935;
+          if (ring.alpha < 0.015) { burstRings.splice(i, 1); continue; }
+          cCtx.globalAlpha = ring.alpha;
+          cCtx.strokeStyle = ring.color;
+          cCtx.lineWidth = ring.width;
+          cCtx.beginPath();
+          cCtx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+          cCtx.stroke();
+        }
+        cCtx.restore();
+
+        // Exploding Star-Confetti particles
+        for (let i = confettiStars.length - 1; i >= 0; i--) {
+          const st = confettiStars[i];
+          st.vx *= st.drag;
+          st.vy = st.vy * st.drag + st.gravity;
+          st.x += st.vx;
+          st.y += st.vy;
+          st.rot += st.vRot;
+          st.tumblePhase += st.tumbleSpeed;
+          st.alpha -= st.decay;
+          if (st.alpha <= 0.01 || st.y > cH + 40) {
+            confettiStars.splice(i, 1);
+            continue;
+          }
+          const scaleX = 0.25 + 0.75 * Math.abs(Math.cos(st.tumblePhase));
+          drawStarShape(cCtx, st.x, st.y, st.size, st.points, st.rot, st.color, st.alpha, scaleX);
+        }
+
+        // Stop ceremony canvas loop cleanly once home page is live and all star-confetti finished
+        if (ceremonyTransparentBg && confettiStars.length === 0 && burstRings.length === 0 && rocketParticles.length === 0) {
+          ceremonyActive = false;
+          cCtx.clearRect(0, 0, cW, cH);
+          return;
+        }
+
+        requestAnimationFrame(animateCeremony);
+      }
+
+      /* ==============================================================
+         5. LAUNCH BUTTON -> COUNTDOWN -> ROCKET -> STAR CONFETTI -> ALL 4 GALAXIES LIVE
+         ============================================================== */
+      const launchStageWrapper = document.getElementById('launch-stage-wrapper');
+      const launchBtn = document.getElementById('launch-trigger-btn');
+      const scrollTrack = document.getElementById('scroll-track');
+      const countdownStatus = document.getElementById('countdown-status');
+      const countdownStage = document.getElementById('countdown-stage');
+      const countdownNumber = document.getElementById('countdown-number');
+      const homeReplica = document.getElementById('home-replica');
+
+      let ceremonyStarted = false;
+
+      function spawnCountdownShockRings() {
+        const r1 = document.createElement('div');
+        r1.className = 'shock-ring';
+        const r2 = document.createElement('div');
+        r2.className = 'shock-ring secondary';
+        countdownStage.appendChild(r1);
+        countdownStage.appendChild(r2);
+        setTimeout(() => { r1.remove(); r2.remove(); }, 1050);
+      }
+
+      async function runCeremonySequence() {
+        if (ceremonyStarted) return;
+        ceremonyStarted = true;
+
+        sound.playButtonEngage();
+        scrollTrack.classList.add('scrolled-up');
+        await wait(950);
+
+        countdownStatus.classList.add('visible');
+        sound.startCountdownDrone(5.25);
+
+        for (let num = 5; num >= 1; num--) {
+          countdownNumber.classList.remove('pulse-out');
+          void countdownNumber.offsetWidth;
+          countdownNumber.textContent = String(num);
+          countdownNumber.classList.add('pulse-out');
+
+          spawnCountdownShockRings();
+          sound.playCountdownTick(num);
+
+          document.body.classList.remove('screen-shake');
+          void document.body.offsetWidth;
+          document.body.classList.add('screen-shake');
+
+          await wait(1000);
+        }
+
+        countdownStatus.classList.remove('visible');
+        sound.stopCountdownDrone();
+
+        // Launch red rocket
+        rocketState.x = cW * 0.5;
+        rocketState.y = cH + 75;
+        rocketState.vy = 2.6;
+        rocketState.scale = Math.min(1.25, Math.max(0.85, cW / 1200));
+        rocketState.burstTriggered = false;
+        rocketState.active = true;
+        sound.playRocketLaunch(1.75);
+      }
+
+      async function onRocketApexBurst(bx, by) {
+        triggerStarConfettiExplosion(bx, by);
+        document.body.classList.remove('screen-shake');
+        void document.body.offsetWidth;
+        document.body.classList.add('screen-shake');
+
+        // Let the exploding star-confetti dazzle, then transition directly into the live Home Page
+        // with ALL 4 galaxies igniting automatically and "RAKS OMNIVERSE IS LIVE" in the top center!
+        await wait(1450);
+
+        launchStageWrapper.classList.add('hidden');
+        ceremonyTransparentBg = true; // Star-confetti continues cascading over the live home page!
+        homeReplica.classList.add('visible');
+        cosmicMap.start();
+        cosmicMap.launchAllGalaxiesSimultaneously();
+      }
+
+      launchBtn.addEventListener('click', runCeremonySequence);
+
+      /* ==============================================================
+         6. 3D COSMIC MAP HOME PAGE (ALL 4 GALAXIES LAUNCH AUTOMATICALLY)
+         ============================================================== */
+      const LAUNCH_GALAXIES = [
+        {
+          id: 'gal-elements',
+          code: 'CLUB-ELEM-01',
+          name: 'Elements',
+          color: '#34D399',
+          photoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg/960px-Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg',
+          pos: { x: -340, y: -135, z: 45 },
+          radius: 142,
+          tilt: -0.26,
+          description: 'Raks Pallikkoodam science and discovery club — exploring chemistry, physics, materials, sustainability, and natural systems.'
+        },
+        {
+          id: 'gal-techhub',
+          code: 'CLUB-TECH-02',
+          name: 'TechHub',
+          color: '#48DFFF',
+          photoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Messier51_sRGB.jpg/960px-Messier51_sRGB.jpg',
+          pos: { x: 340, y: -125, z: -45 },
+          radius: 142,
+          tilt: 0.3,
+          description: 'Raks Pallikkoodam technology and engineering club — building AI systems, robotics, software, and hardware prototypes.'
+        },
+        {
+          id: 'gal-nebula-poetry',
+          code: 'CLUB-POET-03',
+          name: 'Poetry',
+          color: '#C084FC',
+          photoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/M101_hires_STScI-PRC2006-10a.jpg/960px-M101_hires_STScI-PRC2006-10a.jpg',
+          pos: { x: -320, y: 155, z: -40 },
+          radius: 142,
+          tilt: 0.22,
+          description: 'Raks Pallikkoodam poetry and literary arts club — weaving cosmic verse, spoken word, creative writing, and narrative worlds.'
+        },
+        {
+          id: 'gal-quantum-math',
+          code: 'CLUB-MATH-04',
+          name: 'Math',
+          color: '#FFD477',
+          photoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Andromeda_Galaxy_%28with_h-alpha%29.jpg/960px-Andromeda_Galaxy_%28with_h-alpha%29.jpg',
+          pos: { x: 320, y: 155, z: 45 },
+          radius: 142,
+          tilt: -0.32,
+          description: 'Raks Pallikkoodam mathematics and logic club — pure mathematics, geometry, algorithms, paradoxes, and quantitative discovery.'
+        }
+      ];
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const n = parseInt(clean, 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      }
+
+      function createGalaxySprite(gal) {
+        const size = 340;
+        const off = document.createElement('canvas');
+        off.width = size;
+        off.height = size;
+        const ctx = off.getContext('2d');
+        const cx = size / 2;
+        const cy = size / 2;
+        const rgb = hexToRgb(gal.color);
+
+        const halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, size * 0.48);
+        halo.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+        halo.addColorStop(0.14, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.85)`);
+        halo.addColorStop(0.42, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.3)`);
+        halo.addColorStop(0.75, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.08)`);
+        halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        const arms = 3;
+        for (let a = 0; a < arms; a++) {
+          const armOffset = (a * Math.PI * 2) / arms;
+          for (let i = 0; i < 190; i++) {
+            const t = i / 190;
+            const angle = armOffset + t * Math.PI * 3.1 + (Math.random() - 0.5) * 0.34;
+            const dist = Math.pow(t, 0.85) * (size * 0.42) + (Math.random() - 0.5) * 14 * t;
+            const px = Math.cos(angle) * dist;
+            const py = Math.sin(angle) * dist * 0.72;
+            const r = (1 - t) * 2.5 + Math.random() * 1.4;
+            ctx.fillStyle = Math.random() < 0.35
+              ? `rgba(255, 255, 255, ${(1 - t * 0.75) * 0.85})`
+              : `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(1 - t * 0.7) * 0.72})`;
+            ctx.beginPath();
+            ctx.arc(px, py, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        const core = ctx.createRadialGradient(0, 0, 0, 0, 0, 34);
+        core.addColorStop(0, '#ffffff');
+        core.addColorStop(0.35, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.92)`);
+        core.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.beginPath();
+          ctx.arc(cx, cy, size * 0.45, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.globalAlpha = 0.78;
+          ctx.drawImage(img, 14, 14, size - 28, size - 28);
+          ctx.restore();
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'destination-in';
+          const mask = ctx.createRadialGradient(cx, cy, size * 0.16, cx, cy, size * 0.48);
+          mask.addColorStop(0, 'rgba(255,255,255,1)');
+          mask.addColorStop(0.68, 'rgba(255,255,255,0.85)');
+          mask.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = mask;
+          ctx.fillRect(0, 0, size, size);
+          ctx.restore();
+        };
+        img.src = gal.photoUrl;
+
+        return off;
+      }
+
+      class CosmicMapReplica {
+        constructor(canvas, hudLayer) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext('2d');
+          this.hudLayer = hudLayer;
+          this.w = window.innerWidth;
+          this.h = window.innerHeight;
+          this.running = false;
+          this.time = 0;
+
+          this.cam = { rotX: 0.18, rotY: 0, zoom: 1.0, panX: 0, panY: 0 };
+          this.targetCam = { rotX: 0.18, rotY: 0, zoom: 1.0, panX: 0, panY: 0 };
+          this.isDragging = false;
+          this.lastMouse = { x: 0, y: 0 };
+          this.selectedGalaxyId = null;
+
+          this.stars = [];
+          this.galaxies = [];
+          this.impactWaves = [];
+          this.hudNodes = new Map();
+
+          this._initStars();
+          this._bindEvents();
+          this.resize();
+        }
+
+        _initStars() {
+          this.stars = [];
+          for (let i = 0; i < 620; i++) {
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            const r = 600 + Math.random() * 1400;
+            this.stars.push({
+              x: r * Math.sin(phi) * Math.cos(theta),
+              y: r * Math.sin(phi) * Math.sin(theta),
+              z: r * Math.cos(phi),
+              size: 0.55 + Math.random() * 1.6,
+              phase: Math.random() * Math.PI * 2,
+              hue: Math.random() < 0.16 ? '#ffd8a8' : (Math.random() < 0.22 ? '#a5d8ff' : '#ffffff')
+            });
+          }
+        }
+
+        resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.w = window.innerWidth;
+          this.h = window.innerHeight;
+          this.canvas.width = Math.floor(this.w * dpr);
+          this.canvas.height = Math.floor(this.h * dpr);
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        _bindEvents() {
+          window.addEventListener('resize', () => this.resize());
+
+          this.canvas.addEventListener('mousedown', (e) => {
+            this.isDragging = true;
+            this.lastMouse = { x: e.clientX, y: e.clientY };
+          });
+          window.addEventListener('mousemove', (e) => {
+            if (!this.isDragging) return;
+            const dx = e.clientX - this.lastMouse.x;
+            const dy = e.clientY - this.lastMouse.y;
+            this.lastMouse = { x: e.clientX, y: e.clientY };
+            this.targetCam.rotY += dx * 0.0042;
+            this.targetCam.rotX = Math.max(-0.85, Math.min(0.85, this.targetCam.rotX + dy * 0.0042));
+          });
+          window.addEventListener('mouseup', () => { this.isDragging = false; });
+          this.canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? -0.1 : 0.1;
+            this.targetCam.zoom = Math.max(0.65, Math.min(2.3, this.targetCam.zoom + delta));
+          }, { passive: false });
+        }
+
+        project3D(x, y, z) {
+          const cosY = Math.cos(this.cam.rotY);
+          const sinY = Math.sin(this.cam.rotY);
+          const cosX = Math.cos(this.cam.rotX);
+          const sinX = Math.sin(this.cam.rotX);
+
+          const x1 = x * cosY - z * sinY;
+          const z1 = x * sinY + z * cosY;
+          const y2 = y * cosX - z1 * sinX;
+          const z2 = y * sinX + z1 * cosX;
+
+          const fov = 900 * this.cam.zoom;
+          const dist = 940 + z2;
+          if (dist <= 60) return null;
+          const scale = fov / dist;
+          const fitScale = Math.min(1.05, Math.max(0.56, this.w / 1220));
+          return {
+            x: this.w * 0.5 + (x1 * fitScale + this.cam.panX) * scale,
+            y: this.h * 0.52 + (y2 * fitScale + this.cam.panY) * scale,
+            scale: scale * fitScale,
+            z: z2
+          };
+        }
+
+        launchAllGalaxiesSimultaneously() {
+          this.galaxies = [];
+          this.impactWaves = [];
+          this.hudLayer.innerHTML = '';
+          this.hudNodes.clear();
+
+          LAUNCH_GALAXIES.forEach((galConfig) => {
+            const sprite = createGalaxySprite(galConfig);
+            const orbitStars = Array.from({ length: 24 }, () => ({
+              angle: Math.random() * Math.PI * 2,
+              dist: 24 + Math.random() * (galConfig.radius * 0.92),
+              speed: (0.004 + Math.random() * 0.01) * (Math.random() < 0.5 ? 1 : -1),
+              size: 1.1 + Math.random() * 2.2
+            }));
+
+            this.galaxies.push({
+              ...galConfig,
+              sprite,
+              orbitStars,
+              birthScale: 0.03,
+              birthAlpha: 0,
+              spin: Math.random() * Math.PI * 2
+            });
+
+            const p = this.project3D(galConfig.pos.x, galConfig.pos.y, galConfig.pos.z);
+            if (p) {
+              this.impactWaves.push({ x: p.x, y: p.y, r: 8, maxR: 240, alpha: 0.95, color: galConfig.color });
+              this.impactWaves.push({ x: p.x, y: p.y, r: 4, maxR: 155, alpha: 0.9, color: '#ffffff' });
+            }
+
+            const tag = document.createElement('div');
+            tag.className = 'galaxy-hud-tag';
+            tag.style.setProperty('--gal-accent', galConfig.color);
+            tag.innerHTML = `
+              <span class="galaxy-hud-code">${galConfig.code}</span>
+              <span class="galaxy-hud-name">${galConfig.name}</span>
+            `;
+            tag.addEventListener('click', () => this.focusGalaxy(galConfig.id));
+            this.hudLayer.appendChild(tag);
+            this.hudNodes.set(galConfig.id, tag);
+          });
+
+          renderHomeDock();
+        }
+
+        focusGalaxy(id) {
+          const gal = this.galaxies.find((g) => g.id === id);
+          if (!gal) return;
+          this.selectedGalaxyId = id;
+          this.targetCam.panX = -gal.pos.x * 0.55;
+          this.targetCam.panY = -gal.pos.y * 0.55;
+          this.targetCam.zoom = 1.48;
+          openInspector(gal);
+          updateDockActive(id);
+        }
+
+        resetView() {
+          this.selectedGalaxyId = null;
+          this.targetCam = { rotX: 0.18, rotY: 0, zoom: 1.0, panX: 0, panY: 0 };
+          closeInspector();
+          updateDockActive(null);
+        }
+
+        start() {
+          if (this.running) return;
+          this.running = true;
+          const loop = () => {
+            if (!this.running) return;
+            this.render();
+            requestAnimationFrame(loop);
+          };
+          requestAnimationFrame(loop);
+        }
+
+        render() {
+          this.time += 1;
+          if (!this.isDragging && !this.selectedGalaxyId) {
+            this.targetCam.rotY += 0.00055;
+          }
+          this.cam.rotX += (this.targetCam.rotX - this.cam.rotX) * 0.075;
+          this.cam.rotY += (this.targetCam.rotY - this.cam.rotY) * 0.075;
+          this.cam.zoom += (this.targetCam.zoom - this.cam.zoom) * 0.075;
+          this.cam.panX += (this.targetCam.panX - this.cam.panX) * 0.075;
+          this.cam.panY += (this.targetCam.panY - this.cam.panY) * 0.075;
+
+          const ctx = this.ctx;
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, this.w, this.h);
+
+          for (let i = 0; i < this.stars.length; i++) {
+            const s = this.stars[i];
+            const p = this.project3D(s.x, s.y, s.z);
+            if (!p || p.x < -10 || p.x > this.w + 10 || p.y < -10 || p.y > this.h + 10) continue;
+            const tw = 0.55 + 0.45 * Math.sin(this.time * 0.025 + s.phase);
+            ctx.globalAlpha = Math.min(0.95, 0.25 + p.scale * 0.9) * tw;
+            ctx.fillStyle = s.hue;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, Math.max(0.55, s.size * p.scale * 1.15), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          // Subtle filaments between galaxies
+          if (this.galaxies.length >= 2) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(110, 175, 255, 0.14)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 7]);
+            for (let i = 0; i < this.galaxies.length - 1; i++) {
+              const p1 = this.project3D(this.galaxies[i].pos.x, this.galaxies[i].pos.y, this.galaxies[i].pos.z);
+              const p2 = this.project3D(this.galaxies[i + 1].pos.x, this.galaxies[i + 1].pos.y, this.galaxies[i + 1].pos.z);
+              if (p1 && p2) {
+                ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+              }
+            }
+            ctx.restore();
+          }
+
+          const projected = this.galaxies
+            .map((g) => ({ g, p: this.project3D(g.pos.x, g.pos.y, g.pos.z) }))
+            .filter((item) => item.p)
+            .sort((a, b) => b.p.z - a.p.z);
+
+          for (const { g, p } of projected) {
+            g.birthScale += (1 - g.birthScale) * 0.075;
+            g.birthAlpha += (1 - g.birthAlpha) * 0.085;
+            g.spin += 0.0022;
+
+            const drawRadius = g.radius * p.scale * 1.64 * g.birthScale;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.globalCompositeOperation = 'screen';
+
+            const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, drawRadius * 1.25);
+            glow.addColorStop(0, '#ffffff');
+            glow.addColorStop(0.24, g.color);
+            glow.addColorStop(0.65, 'rgba(0,0,0,0)');
+            ctx.globalAlpha = g.birthAlpha * 0.45;
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, drawRadius * 1.25, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.globalAlpha = g.birthAlpha;
+            ctx.rotate(g.tilt + g.spin);
+            ctx.drawImage(g.sprite, -drawRadius, -drawRadius, drawRadius * 2, drawRadius * 2);
+
+            for (const os of g.orbitStars) {
+              os.angle += os.speed;
+              const ox = Math.cos(os.angle) * os.dist * p.scale * g.birthScale;
+              const oy = Math.sin(os.angle) * os.dist * 0.68 * p.scale * g.birthScale;
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(ox, oy, Math.max(0.8, os.size * p.scale), 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+
+            const tag = this.hudNodes.get(g.id);
+            if (tag) {
+              tag.style.left = `${p.x}px`;
+              tag.style.top = `${p.y + drawRadius * 0.68 + 10}px`;
+              tag.style.opacity = String(g.birthAlpha);
+            }
+          }
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let i = this.impactWaves.length - 1; i >= 0; i--) {
+            const w = this.impactWaves[i];
+            w.r += (w.maxR - w.r) * 0.095 + 3.5;
+            w.alpha *= 0.92;
+            if (w.alpha < 0.015) { this.impactWaves.splice(i, 1); continue; }
+            ctx.globalAlpha = w.alpha;
+            ctx.strokeStyle = w.color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      const cosmicMap = new CosmicMapReplica(
+        document.getElementById('cosmic-map-canvas'),
+        document.getElementById('galaxy-hud-layer')
+      );
+
+      const dockEl = document.getElementById('galaxy-quick-dock');
+      const inspectorEl = document.getElementById('galaxy-inspector');
+      const inspectorCode = document.getElementById('inspector-code');
+      const inspectorTitle = document.getElementById('inspector-title');
+      const inspectorDesc = document.getElementById('inspector-desc');
+      const inspectorMeta = document.getElementById('inspector-meta');
+
+      function renderHomeDock() {
+        dockEl.innerHTML = '';
+        const allBtn = document.createElement('button');
+        allBtn.className = 'dock-pill active';
+        allBtn.textContent = `All Galaxies (${LAUNCH_GALAXIES.length})`;
+        allBtn.addEventListener('click', () => cosmicMap.resetView());
+        dockEl.appendChild(allBtn);
+
+        LAUNCH_GALAXIES.forEach((g) => {
+          const pill = document.createElement('button');
+          pill.className = 'dock-pill';
+          pill.dataset.galId = g.id;
+          pill.innerHTML = `<span class="dock-dot" style="background:${g.color};color:${g.color}"></span><span>${g.name.replace(' Galaxy', '')}</span>`;
+          pill.addEventListener('click', () => cosmicMap.focusGalaxy(g.id));
+          dockEl.appendChild(pill);
+        });
+      }
+
+      function updateDockActive(activeId) {
+        dockEl.querySelectorAll('.dock-pill').forEach((btn) => {
+          const id = btn.dataset.galId || null;
+          btn.classList.toggle('active', id === activeId);
+        });
+      }
+
+      function openInspector(gal) {
+        inspectorCode.textContent = gal.code;
+        inspectorCode.style.color = gal.color;
+        inspectorTitle.textContent = gal.name;
+        inspectorDesc.textContent = gal.description;
+        inspectorMeta.textContent = 'Club Galaxy · Live';
+        inspectorEl.classList.add('open');
+      }
+
+      function closeInspector() {
+        inspectorEl.classList.remove('open');
+      }
+
+      document.getElementById('inspector-close').addEventListener('click', () => cosmicMap.resetView());
+      document.getElementById('cam-zoom-in').addEventListener('click', () => {
+        cosmicMap.targetCam.zoom = Math.min(2.3, cosmicMap.targetCam.zoom + 0.22);
+      });
+      document.getElementById('cam-zoom-out').addEventListener('click', () => {
+        cosmicMap.targetCam.zoom = Math.max(0.65, cosmicMap.targetCam.zoom - 0.22);
+      });
+      document.getElementById('cam-reset').addEventListener('click', () => cosmicMap.resetView());
+
+
+    })();
+  </script>
+</body>
+</html>
