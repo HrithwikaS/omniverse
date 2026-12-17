@@ -1414,6 +1414,20 @@ const server = http.createServer(async (req, res) => {
     }
 
     // =========================================================================
+    // LAUNCH CEREMONY PAGE (/launch)
+    // =========================================================================
+    if (pathname === '/launch' || pathname === '/launch/' || pathname === '/launch/index.html') {
+      const launchHtml = path.join(__dirname, 'launch', 'index.html');
+      if (fs.existsSync(launchHtml)) {
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache',
+        });
+        return fs.createReadStream(launchHtml).pipe(res);
+      }
+    }
+
+    // =========================================================================
     // STATIC ASSETS & SPA FRONTEND SERVING
     // =========================================================================
     const publicDir = path.join(__dirname, 'public');
