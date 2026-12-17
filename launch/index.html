@@ -3205,9 +3205,6 @@
         countdownStatus.classList.remove('visible');
         sound.stopCountdownDrone();
 
-        // Play islive_audio.wav after countdown finishes
-        playIsLiveAudio();
-
         // Launch red rocket
         rocketState.x = cW * 0.5;
         rocketState.y = cH + 75;
@@ -3231,6 +3228,7 @@
         launchStageWrapper.classList.add('hidden');
         ceremonyTransparentBg = true; // Star-confetti continues cascading over the live home page!
         homeReplica.classList.add('visible');
+        playIsLiveAudio();
         cosmicMap.start();
         cosmicMap.launchAllGalaxiesSimultaneously();
       }
