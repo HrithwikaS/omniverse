@@ -1426,6 +1426,16 @@ const server = http.createServer(async (req, res) => {
         return fs.createReadStream(launchHtml).pipe(res);
       }
     }
+    if (pathname === '/launch/styles.css') {
+      const launchCss = path.join(__dirname, 'launch', 'styles.css');
+      if (fs.existsSync(launchCss)) {
+        res.writeHead(200, {
+          'Content-Type': 'text/css; charset=utf-8',
+          'Cache-Control': 'no-cache',
+        });
+        return fs.createReadStream(launchCss).pipe(res);
+      }
+    }
 
     // =========================================================================
     // STATIC ASSETS & SPA FRONTEND SERVING
@@ -1456,6 +1466,10 @@ const server = http.createServer(async (req, res) => {
         '.txt': 'text/plain; charset=utf-8',
         '.md': 'text/plain; charset=utf-8',
         '.csv': 'text/csv; charset=utf-8',
+        '.wav': 'audio/wav',
+        '.mp3': 'audio/mpeg',
+        '.ogg': 'audio/ogg',
+        '.m4a': 'audio/mp4',
         '.mp4': 'video/mp4',
         '.ico': 'image/x-icon',
       };

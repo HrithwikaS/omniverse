@@ -1929,6 +1929,7 @@
     </div>
   </div>
 
+  <audio id="islive-audio" preload="auto"></audio>
   <script>
     (() => {
       'use strict';
@@ -2325,6 +2326,72 @@
         });
       });
 
+      // Preload & unlock islive_audio.wav (works on file://, localhost, and Render)
+      const isLiveAudioEl = document.getElementById('islive-audio');
+      const isFileProto = window.location.protocol === 'file:';
+      const liveAudioUrls = isFileProto
+        ? ['../public/islive_audio.wav', '/islive_audio.wav']
+        : ['/islive_audio.wav', '../public/islive_audio.wav'];
+      let liveAudioUrlIdx = 0;
+      let liveAudioBuffer = null;
+      let liveAudioUnlocked = false;
+      isLiveAudioEl.src = liveAudioUrls[0];
+      isLiveAudioEl.addEventListener('error', () => {
+        liveAudioUrlIdx += 1;
+        if (liveAudioUrlIdx < liveAudioUrls.length) {
+          isLiveAudioEl.src = liveAudioUrls[liveAudioUrlIdx];
+          isLiveAudioEl.load();
+        }
+      });
+
+      function unlockAndPreloadLiveAudio() {
+        const ctx = sound.ensureContext();
+        if (!isFileProto && ctx && !liveAudioBuffer) {
+          fetch(liveAudioUrls[0])
+            .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+            .then((buf) => ctx.decodeAudioData(buf))
+            .then((decoded) => { liveAudioBuffer = decoded; })
+            .catch(() => {});
+        }
+        if (!liveAudioUnlocked && isLiveAudioEl) {
+          liveAudioUnlocked = true;
+          const prevMuted = isLiveAudioEl.muted;
+          isLiveAudioEl.muted = true;
+          const p = isLiveAudioEl.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              isLiveAudioEl.pause();
+              isLiveAudioEl.currentTime = 0;
+              isLiveAudioEl.muted = prevMuted;
+            }).catch(() => {
+              isLiveAudioEl.muted = prevMuted;
+              liveAudioUnlocked = false;
+            });
+          } else {
+            isLiveAudioEl.muted = prevMuted;
+          }
+        }
+      }
+
+      function playIsLiveAudio() {
+        if (sound.muted) return;
+        const ctx = sound.ensureContext();
+        if (ctx && liveAudioBuffer) {
+          const src = ctx.createBufferSource();
+          src.buffer = liveAudioBuffer;
+          const gain = ctx.createGain();
+          gain.gain.value = 1.0;
+          src.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(0);
+          return;
+        }
+        isLiveAudioEl.muted = false;
+        isLiveAudioEl.volume = 1.0;
+        isLiveAudioEl.currentTime = 0;
+        isLiveAudioEl.play().catch(() => {});
+      }
+
       function wait(ms) {
         return new Promise((resolve) => setTimeout(resolve, ms));
       }
@@ -2385,6 +2452,7 @@
         if (introTriggered) return;
         introTriggered = true;
         sound.ensureContext();
+        unlockAndPreloadLiveAudio();
         sound.playIntroSwell();
 
         introOverlay.classList.remove('paused');
@@ -3110,6 +3178,7 @@
         if (ceremonyStarted) return;
         ceremonyStarted = true;
 
+        unlockAndPreloadLiveAudio();
         sound.playButtonEngage();
         scrollTrack.classList.add('scrolled-up');
         await wait(950);
@@ -3137,15 +3206,7 @@
         sound.stopCountdownDrone();
 
         // Play islive_audio.wav after countdown finishes
-        if (!sound.muted) {
-          const liveAudio = new Audio('../public/islive_audio.wav');
-          liveAudio.volume = 1.0;
-          liveAudio.play().catch(() => {
-            const fallbackAudio = new Audio('/islive_audio.wav');
-            fallbackAudio.volume = 1.0;
-            fallbackAudio.play().catch(() => {});
-          });
-        }
+        playIsLiveAudio();
 
         // Launch red rocket
         rocketState.x = cW * 0.5;
