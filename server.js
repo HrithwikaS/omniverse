@@ -617,6 +617,11 @@ const server = http.createServer(async (req, res) => {
 
       let user = await store.getFullUserByEmail(email);
       let isFirstLogin = false;
+      if (user && user.role !== 'student') {
+        return sendJson(res, 403, {
+          error: 'Teachers and Admins cannot sign in with Google. Please use your email and password.',
+        });
+      }
       if (!user) {
         const displayName = String(tokenInfo.name || email.split('@')[0] || 'Student Cadet').trim();
         const { student } = await store.createStudent({

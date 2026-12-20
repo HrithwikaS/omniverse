@@ -334,11 +334,33 @@
   // ===========================================================================
   // INITIALIZATION & DATA LOADING
   // ===========================================================================
+  const VISITOR_USER = { id: 'visitor', name: 'Visitor', role: 'visitor', email: '' };
+  function isVisitor() {
+    return !state.user || state.user.role === 'visitor';
+  }
+
+  async function enterVisitorMode({ openSignIn = false } = {}) {
+    state.user = { ...VISITOR_USER };
+    state.unreadCount = 0;
+    state.isAdminPreview = false;
+    if (!['/cosmic-map', '/comets', '/cosmo'].includes(state.route)) {
+      state.route = '/cosmic-map';
+    }
+    await refreshUniverseData();
+    handleUrlParams();
+    renderShell();
+    if (openSignIn) {
+      openAuthModal({ mandatory: false });
+    }
+  }
+
   async function bootstrap() {
     try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const wantsSignIn = urlParams.get('signin') === '1';
       const isSignedIn = localStorage.getItem('omniverse_logged_in') === '1' && localStorage.getItem('omniverse_user_id');
       if (!isSignedIn) {
-        openAuthModal({ mandatory: true });
+        await enterVisitorMode({ openSignIn: wantsSignIn });
       } else {
         const authData = await api('/api/auth/me');
         state.user = authData.user;
@@ -349,9 +371,7 @@
         if (!state.user || state.user.id !== localStorage.getItem('omniverse_user_id')) {
           localStorage.removeItem('omniverse_logged_in');
           localStorage.removeItem('omniverse_user_id');
-          state.user = null;
-          state.isAdminPreview = false;
-          openAuthModal({ mandatory: true });
+          await enterVisitorMode({ openSignIn: wantsSignIn });
         } else {
           await refreshUniverseData();
           handleUrlParams();
@@ -567,16 +587,22 @@
       .toUpperCase();
 
     const pendingGalaxyReqs = (state.galaxyCreationRequests || []).filter((r) => r.status === 'Pending').length;
-    const coreNav = [
-      { path: '/cosmic-map', icon: ICONS.map, label: 'Cosmic Map', badge: `${state.universe.galaxies.length}` },
-      { path: '/missions', icon: ICONS.mission, label: 'Mission Control', badge: pendingCount && (u.role === 'admin' || u.role === 'teacher') ? `${pendingCount}` : null },
-      ...(u.role === 'student'
-        ? [{ path: '/galaxy-requests', icon: ICONS.galaxy, label: 'Galaxy Requests', badge: pendingGalaxyReqs ? `${pendingGalaxyReqs}` : null }]
-        : []),
-      { path: '/comets', icon: ICONS.comet, label: 'Comets', badge: `${state.universe.comets.length}` },
-      { path: '/cosmo', icon: ICONS.cosmo, label: 'Cosmo', badge: null },
-      { path: '/student', icon: ICONS.profile, label: 'My Profile', badge: null },
-    ];
+    const coreNav = isVisitor()
+      ? [
+          { path: '/cosmic-map', icon: ICONS.map, label: 'Cosmic Map', badge: `${state.universe.galaxies.length}` },
+          { path: '/comets', icon: ICONS.comet, label: 'Comets', badge: `${state.universe.comets.length}` },
+          { path: '/cosmo', icon: ICONS.cosmo, label: 'Cosmo', badge: null },
+        ]
+      : [
+          { path: '/cosmic-map', icon: ICONS.map, label: 'Cosmic Map', badge: `${state.universe.galaxies.length}` },
+          { path: '/missions', icon: ICONS.mission, label: 'Mission Control', badge: pendingCount && (u.role === 'admin' || u.role === 'teacher') ? `${pendingCount}` : null },
+          ...(u.role === 'student'
+            ? [{ path: '/galaxy-requests', icon: ICONS.galaxy, label: 'Galaxy Requests', badge: pendingGalaxyReqs ? `${pendingGalaxyReqs}` : null }]
+            : []),
+          { path: '/comets', icon: ICONS.comet, label: 'Comets', badge: `${state.universe.comets.length}` },
+          { path: '/cosmo', icon: ICONS.cosmo, label: 'Cosmo', badge: null },
+          { path: '/student', icon: ICONS.profile, label: 'My Profile', badge: null },
+        ];
 
     const teacherNav =
       u.role === 'teacher' || u.role === 'admin'
@@ -669,13 +695,13 @@
       </div>
 
       <div class="sidebar-footer">
-        <div class="user-pill" style="cursor:pointer;" id="sidebar-profile-trigger" title="View My Profile">
+        <div class="user-pill" style="cursor:pointer;" id="sidebar-profile-trigger" title="${isVisitor() ? 'Sign In to Raks Omniverse' : 'View My Profile'}">
           <div class="user-avatar">${initials}</div>
           <div style="overflow:hidden; flex:1;">
             <div style="font-family:var(--font-heading); font-weight:500; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(u.name)}</div>
             <div style="display:flex; align-items:center; gap:6px; margin-top:2px;">
-              <span class="role-chip ${u.role}">${u.role === 'teacher' ? 'Mentor' : u.role === 'student' ? 'Explorer' : 'Admin'}</span>
-              <span style="font-size:10.5px; color:var(--text-muted);">${escapeHtml(u.grade || u.teacher_code || '')}</span>
+              <span class="role-chip ${u.role}">${u.role === 'visitor' ? 'Guest' : u.role === 'teacher' ? 'Commander' : u.role === 'student' ? 'Cadet' : 'Admin'}</span>
+              <span style="font-size:10.5px; color:var(--text-muted);">${isVisitor() ? 'Click to Sign In' : escapeHtml(u.grade || u.teacher_code || '')}</span>
             </div>
           </div>
         </div>
@@ -704,7 +730,11 @@
         const navToggleBtn = document.getElementById("nav-arrow-toggle");
         if (sidebarEl) sidebarEl.classList.remove("open");
         if (navToggleBtn) navToggleBtn.classList.remove("open");
-        navigate('/student');
+        if (isVisitor()) {
+          openAuthModal({ mandatory: false });
+        } else {
+          navigate('/student');
+        }
       });
     }
   }
@@ -736,9 +766,9 @@
       crumbs += `<span style="color:var(--text-muted)">/</span><span class="breadcrumb-crumb current">${labelMap[state.route] || 'Cosmic Map'}</span>`;
     }
 
-    const spaceTitle = (state.user.role === 'admin' || state.user.role === 'teacher')
-      ? 'COMMANDER'
-      : 'CADET';
+    const welcomeText = isVisitor()
+      ? 'WELCOME, VISITOR'
+      : `WELCOME, ${(state.user.role === 'admin' || state.user.role === 'teacher') ? 'COMMANDER' : 'CADET'} ${escapeHtml(state.user.name.toUpperCase())}`;
 
     tb.innerHTML = `
       <div class="breadcrumb-bar">
@@ -746,7 +776,7 @@
       </div>
 
       <div class="topbar-welcome-neon">
-        WELCOME, ${spaceTitle} ${escapeHtml(state.user.name.toUpperCase())}
+        ${welcomeText}
       </div>
 
       <div class="topbar-actions">
@@ -763,12 +793,15 @@
           <span class="kbd-shortcut">⌘K</span>
         </div>
 
-        <button class="icon-btn" id="notif-toggle-btn" title="Notifications">
-          ${ICONS.bell}
-          ${state.unreadCount > 0 ? `<span class="unread-dot"></span>` : ''}
-        </button>
-
-        <button class="btn btn-ghost btn-sm" id="logout-btn">Sign Out</button>
+        ${
+          isVisitor()
+            ? `<button class="btn btn-primary btn-sm" id="visitor-signin-btn">Sign In</button>`
+            : `<button class="icon-btn" id="notif-toggle-btn" title="Notifications">
+                ${ICONS.bell}
+                ${state.unreadCount > 0 ? `<span class="unread-dot"></span>` : ''}
+              </button>
+              <button class="btn btn-ghost btn-sm" id="logout-btn">Sign Out</button>`
+        }
       </div>
     `;
 
@@ -788,20 +821,32 @@
     }
 
     document.getElementById('global-search-btn').addEventListener('click', openSearchPalette);
-    document.getElementById('notif-toggle-btn').addEventListener('click', toggleNotificationDrawer);
-    document.getElementById('logout-btn').addEventListener('click', async () => {
-      localStorage.removeItem('omniverse_logged_in');
-      localStorage.removeItem('omniverse_user_id');
-      await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
-      state.user = null;
-      state.isAdminPreview = false;
-      openAuthModal({ mandatory: true });
-    });
+    const visitorSignInBtn = document.getElementById('visitor-signin-btn');
+    if (visitorSignInBtn) {
+      visitorSignInBtn.addEventListener('click', () => openAuthModal({ mandatory: false }));
+    }
+    const notifBtn = document.getElementById('notif-toggle-btn');
+    if (notifBtn) {
+      notifBtn.addEventListener('click', toggleNotificationDrawer);
+    }
+    const logoutBtn = document.getElementById('logout-btn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', async () => {
+        localStorage.removeItem('omniverse_logged_in');
+        localStorage.removeItem('omniverse_user_id');
+        await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+        await enterVisitorMode({ openSignIn: false });
+      });
+    }
   }
 
   function renderActiveRoute() {
     const root = document.getElementById('view-root');
     if (!root) return;
+
+    if (isVisitor() && !['/cosmic-map', '/comets', '/cosmo', '/login'].includes(state.route)) {
+      state.route = '/cosmic-map';
+    }
 
     root.classList.toggle('map-mode', state.route === '/cosmic-map');
 
@@ -823,7 +868,7 @@
       renderAdminPortal(root);
     } else if (state.route === '/login') {
       renderCosmicMapView(root);
-      openAuthModal();
+      openAuthModal({ mandatory: false });
     } else {
       renderCosmicMapView(root);
     }
@@ -986,7 +1031,7 @@
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             ${
-              state.user && state.user.role === 'student'
+              !isVisitor() && state.user && state.user.role === 'student'
                 ? g.is_member
                   ? `<span class="badge badge-approved" style="padding:6px 12px;">Member</span>`
                   : g.membership_pending
@@ -995,7 +1040,9 @@
                 : ''
             }
             ${
-              !state.user || state.user.role !== 'student' || g.is_member
+              isVisitor()
+                ? ''
+                : state.user.role !== 'student' || g.is_member
                 ? `<button class="btn btn-primary btn-sm" id="launch-into-galaxy-btn">Open Mission Control</button>`
                 : `<button class="btn btn-ghost btn-sm" id="launch-into-galaxy-btn" title="Members only for contribution">View Mission Control</button>`
             }
@@ -1254,10 +1301,14 @@
                 </div>
               </div>
 
-              <button class="like-spark-btn ${star.has_sparked ? 'sparked' : ''}" id="modal-spark-btn" ${isOwnStar ? 'title="You cannot like your own project"' : ''}>
-                <span id="modal-like-icon" style="display:inline-flex; align-items:center;">${star.has_sparked ? ICONS.star : ICONS.heart}</span>
-                <span id="modal-like-label">${star.has_sparked ? 'Sparked' : isOwnStar ? 'Your Star' : 'Spark'}</span>
-              </button>
+              ${
+                isVisitor()
+                  ? `<span style="font-size:11.5px; color:var(--text-muted); padding:6px 12px; border:1px solid var(--border-subtle); border-radius:999px;">View Only</span>`
+                  : `<button class="like-spark-btn ${star.has_sparked ? 'sparked' : ''}" id="modal-spark-btn" ${isOwnStar ? 'title="You cannot like your own project"' : ''}>
+                      <span id="modal-like-icon" style="display:inline-flex; align-items:center;">${star.has_sparked ? ICONS.star : ICONS.heart}</span>
+                      <span id="modal-like-label">${star.has_sparked ? 'Sparked' : isOwnStar ? 'Your Star' : 'Spark'}</span>
+                    </button>`
+              }
             </div>
           </div>
 
@@ -4978,14 +5029,13 @@
             ${mandatory ? '' : `<button class="icon-btn" id="close-auth-modal" title="Return to Space">${ICONS.close}</button>`}
           </div>
 
+          <div id="auth-role-tabs" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:4px; border-radius:12px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); margin-bottom:18px;">
+            <button type="button" class="auth-role-tab active" data-role="student" style="padding:9px 12px; border-radius:9px; border:none; font-family:var(--font-heading); font-size:13px; font-weight:700; cursor:pointer; background:#ffffff; color:#000000; transition:all 0.2s ease;">Student</button>
+            <button type="button" class="auth-role-tab" data-role="teacher" style="padding:9px 12px; border-radius:9px; border:none; font-family:var(--font-heading); font-size:13px; font-weight:600; cursor:pointer; background:transparent; color:rgba(255,255,255,0.72); transition:all 0.2s ease;">Teacher</button>
+          </div>
+          <input type="hidden" id="auth-role" value="student" />
+
           <form id="auth-login-form">
-            <div class="form-group">
-              <label class="form-label">Account Type</label>
-              <select class="form-select" id="auth-role" style="background:rgba(0,0,0,0.55); border-color:rgba(255,255,255,0.18); border-radius:10px; padding:11px 14px; color:#FFFFFF;">
-                <option value="student">Student Account</option>
-                <option value="teacher">Teacher Account</option>
-              </select>
-            </div>
             <div class="form-group">
               <label class="form-label">School Email or Username</label>
               <input type="text" class="form-input" id="auth-email" placeholder="student@raksomniverse.edu" style="background:rgba(0,0,0,0.55); border-color:rgba(255,255,255,0.18); border-radius:10px; padding:11px 14px;" required />
@@ -4999,26 +5049,51 @@
             </button>
           </form>
 
-          <div style="display:flex; align-items:center; gap:12px; margin:18px 0 14px;">
-            <div style="flex:1; height:1px; background:rgba(255,255,255,0.14);"></div>
-            <span style="font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.16em; color:rgba(255,255,255,0.48);">OR</span>
-            <div style="flex:1; height:1px; background:rgba(255,255,255,0.14);"></div>
-          </div>
+          <div id="google-auth-section">
+            <div style="display:flex; align-items:center; gap:12px; margin:18px 0 14px;">
+              <div style="flex:1; height:1px; background:rgba(255,255,255,0.14);"></div>
+              <span style="font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.16em; color:rgba(255,255,255,0.48);">OR</span>
+              <div style="flex:1; height:1px; background:rgba(255,255,255,0.14);"></div>
+            </div>
 
-          <div id="google-signin-wrap" style="display:flex; justify-content:center; min-height:44px;">
-            <button type="button" id="google-fallback-btn" style="width:100%; display:inline-flex; align-items:center; justify-content:center; gap:10px; padding:11px 16px; border-radius:999px; background:#ffffff; color:#111827; border:1px solid rgba(255,255,255,0.22); font-size:14px; font-weight:600; cursor:pointer;">
-              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-              </svg>
-              <span>Continue with Google</span>
-            </button>
+            <div id="google-signin-wrap" style="display:flex; justify-content:center; min-height:44px;">
+              <button type="button" id="google-fallback-btn" style="width:100%; display:inline-flex; align-items:center; justify-content:center; gap:10px; padding:11px 16px; border-radius:999px; background:#ffffff; color:#111827; border:1px solid rgba(255,255,255,0.22); font-size:14px; font-weight:600; cursor:pointer;">
+                <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                <span>Continue with Google</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
     `;
+
+    const roleInput = document.getElementById("auth-role");
+    const googleSection = document.getElementById("google-auth-section");
+    const emailInput = document.getElementById("auth-email");
+    document.querySelectorAll("#auth-role-tabs .auth-role-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const chosen = tab.getAttribute("data-role");
+        roleInput.value = chosen;
+        document.querySelectorAll("#auth-role-tabs .auth-role-tab").forEach((t) => {
+          const isActive = t === tab;
+          t.classList.toggle("active", isActive);
+          t.style.background = isActive ? "#ffffff" : "transparent";
+          t.style.color = isActive ? "#000000" : "rgba(255,255,255,0.72)";
+          t.style.fontWeight = isActive ? "700" : "600";
+        });
+        if (googleSection) {
+          googleSection.style.display = chosen === "student" ? "block" : "none";
+        }
+        if (emailInput) {
+          emailInput.placeholder = chosen === "teacher" ? "teacher@raksomniverse.edu" : "student@raksomniverse.edu";
+        }
+      });
+    });
 
     const closeWithZoom = () => {
       const scr = document.getElementById("auth-backdrop");
