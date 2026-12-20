@@ -594,56 +594,76 @@
     }
 
     ensureSpaciousLayout() {
-      const MIN_DIST = 390;
       const list = this.galaxies;
-      if (list.length <= 1) return;
-      for (let iter = 0; iter < 18; iter++) {
-        let moved = false;
-        for (let i = 0; i < list.length; i++) {
-          for (let j = i + 1; j < list.length; j++) {
-            const a = list[i];
-            const b = list[j];
-            let dx = b.pos_x - a.pos_x;
-            let dy = b.pos_y - a.pos_y;
-            let dz = (b.pos_z || 0) - (a.pos_z || 0);
-            let dist = Math.hypot(dx, dy, dz);
-            if (dist < 1) {
-              const ang = (j * 2.39996) % (Math.PI * 2);
-              dx = Math.cos(ang);
-              dy = Math.sin(ang) * 0.7;
-              dz = Math.sin(ang * 2) * 0.35;
-              dist = Math.hypot(dx, dy, dz);
-            }
-            if (dist < MIN_DIST) {
-              const push = (MIN_DIST - dist) * 0.52;
-              const nx = dx / dist;
-              const ny = dy / dist;
-              const nz = dz / dist;
-              if (i >= 6) {
-                a.pos_x -= nx * push;
-                a.pos_y -= ny * push * 0.8;
-                a.pos_z = (a.pos_z || 0) - nz * push * 0.45;
-              }
-              b.pos_x += nx * (i < 6 ? push * 1.85 : push);
-              b.pos_y += ny * (i < 6 ? push * 1.45 : push * 0.8);
-              b.pos_z = (b.pos_z || 0) + nz * push * 0.45;
-              moved = true;
-            }
-          }
+      const count = list.length;
+      if (count === 0) return;
+
+      if (count === 1) {
+        list[0].pos_x = 0;
+        list[0].pos_y = 20;
+        list[0].pos_z = 0;
+        return;
+      }
+
+      if (count === 2) {
+        list[0].pos_x = -260; list[0].pos_y = 20; list[0].pos_z = 16;
+        list[1].pos_x = 260;  list[1].pos_y = 20; list[1].pos_z = -16;
+        return;
+      }
+
+      if (count === 3) {
+        list[0].pos_x = -300; list[0].pos_y = -60; list[0].pos_z = 18;
+        list[1].pos_x = 0;    list[1].pos_y = 145; list[1].pos_z = -18;
+        list[2].pos_x = 300;  list[2].pos_y = -60; list[2].pos_z = 18;
+        return;
+      }
+
+      if (count === 4) {
+        // Clean, balanced 2x2 formation shifted slightly upward so bottom HUD labels never clip
+        const slots = [
+          { x: -265, y: 195, z: 20 },
+          { x: 265,  y: 195, z: -20 },
+          { x: -265, y: -145, z: -20 },
+          { x: 265,  y: -145, z: 20 },
+        ];
+        for (let i = 0; i < 4; i++) {
+          list[i].pos_x = slots[i].x;
+          list[i].pos_y = slots[i].y;
+          list[i].pos_z = slots[i].z;
         }
-        if (!moved) break;
+        return;
+      }
+
+      // 5+ galaxies: balanced, centered multi-row grid with gentle 3D depth variation
+      const cols = count <= 6 ? 3 : Math.ceil(Math.sqrt(count * 1.45));
+      const rows = Math.ceil(count / cols);
+      const spacingX = count <= 6 ? 430 : 410;
+      const spacingY = 345;
+      const yOffset = 22;
+
+      for (let i = 0; i < count; i++) {
+        const row = Math.floor(i / cols);
+        const col = i % cols;
+        const itemsInRow = row === rows - 1 ? count - row * cols : cols;
+        const rowStartX = -((itemsInRow - 1) * spacingX) / 2;
+        const gridStartY = ((rows - 1) * spacingY) / 2 + yOffset;
+        list[i].pos_x = Math.round(rowStartX + col * spacingX);
+        list[i].pos_y = Math.round(gridStartY - row * spacingY);
+        list[i].pos_z = ((row + col) % 2 === 0 ? 1 : -1) * 24;
       }
     }
 
     getOverviewCameraZ() {
-      let maxX = 460;
-      let maxY = 260;
+      let maxX = 280;
+      let maxY = 200;
       for (const g of this.galaxies) {
         maxX = Math.max(maxX, Math.abs(g.pos_x || 0));
         maxY = Math.max(maxY, Math.abs(g.pos_y || 0));
       }
-      const fitX = (maxX * this.fov) / Math.max(240, (this.width || 1200) * 0.36);
-      const fitY = (maxY * this.fov) / Math.max(200, (this.height || 720) * 0.33);
+      const paddedX = maxX + 190;
+      const paddedY = maxY + 170;
+      const fitX = (paddedX * this.fov) / Math.max(240, (this.width || 1200) * 0.44);
+      const fitY = (paddedY * this.fov) / Math.max(200, (this.height || 720) * 0.44);
       const neededZ = Math.max(820, Math.round(Math.max(fitX, fitY)));
       return -Math.min(1650, neededZ);
     }
@@ -656,6 +676,7 @@
       if (this.mode === 'universe') {
         const z = this.getOverviewCameraZ();
         this.targetCamPos.z = z;
+        this.camPos.z = z;
       }
       this.buildGalaxySprites();
       this.syncDOMLabels();
@@ -677,7 +698,7 @@
         el.className = 'spatial-node-label galaxy-label';
         el.dataset.id = g.id;
         el.innerHTML = `
-          <div class="galaxy-hud-tag" style="margin-top: 155px;">
+          <div class="galaxy-hud-tag" style="margin-top: 135px;">
             <span class="galaxy-tag-code">${g.code}</span>
             <span class="galaxy-tag-name">${g.name}</span>
             <div class="galaxy-tag-meta">
