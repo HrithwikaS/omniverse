@@ -560,6 +560,119 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { token, user: safeUser, isFirstLogin });
     }
 
+    if (pathname === '/api/auth/google-config' && method === 'GET') {
+      const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+      return sendJson(res, 200, {
+        enabled: Boolean(clientId),
+        clientId,
+      });
+    }
+
+    if (pathname === '/api/auth/google' && method === 'POST') {
+      const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+      if (!googleClientId) {
+        return sendJson(res, 503, {
+          error: 'Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID to your .env file and restart the server.',
+        });
+      }
+      const body = await parseBody(req);
+      const credential = String(body.credential || '').trim();
+      if (!credential) {
+        return sendJson(res, 400, { error: 'Missing Google ID token.' });
+      }
+
+      let tokenInfo;
+      try {
+        const verifyRes = await fetch(
+          `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+        );
+        if (!verifyRes.ok) {
+          return sendJson(res, 401, { error: 'Google token verification failed.' });
+        }
+        tokenInfo = await verifyRes.json();
+      } catch (err) {
+        return sendJson(res, 502, { error: 'Could not reach Google to verify your sign-in.' });
+      }
+
+      const emailVerified = tokenInfo.email_verified === true || tokenInfo.email_verified === 'true';
+      const expMs = Number(tokenInfo.exp || 0) * 1000;
+      if (tokenInfo.aud !== googleClientId || !tokenInfo.email || !emailVerified || (expMs && expMs < Date.now())) {
+        return sendJson(res, 401, { error: 'Invalid or expired Google Sign-In token.' });
+      }
+
+      const email = String(tokenInfo.email).trim().toLowerCase();
+      const allowedDomainsRaw = (process.env.GOOGLE_ALLOWED_DOMAINS || '').trim();
+      if (allowedDomainsRaw) {
+        const allowedDomains = allowedDomainsRaw
+          .split(',')
+          .map((d) => d.trim().toLowerCase())
+          .filter(Boolean);
+        const emailDomain = email.split('@')[1] || '';
+        if (allowedDomains.length > 0 && !allowedDomains.includes(emailDomain)) {
+          return sendJson(res, 403, {
+            error: `Only school Google accounts (${allowedDomains.join(', ')}) are permitted.`,
+          });
+        }
+      }
+
+      let user = await store.getFullUserByEmail(email);
+      let isFirstLogin = false;
+      if (!user) {
+        const displayName = String(tokenInfo.name || email.split('@')[0] || 'Student Cadet').trim();
+        const { student } = await store.createStudent({
+          name: displayName,
+          email,
+          password: crypto.randomBytes(16).toString('hex'),
+        });
+        user = await store.getFullUserById(student.id);
+        isFirstLogin = true;
+        await store.logActivity(
+          user,
+          'STUDENT_GOOGLE_SIGNUP',
+          `${user.name} (${user.email}) joined via Continue with Google`,
+          'user',
+          user.id
+        );
+      }
+
+      if (!user) {
+        return sendJson(res, 500, { error: 'Could not initialize your Omniverse account.' });
+      }
+      if (user.account_status !== 'active') {
+        return sendJson(res, 403, { error: `This account is currently ${user.account_status}. Contact the Universe Admin.` });
+      }
+
+      const hasPriorSession = await store.hasAnySession(user.id);
+      if (!isFirstLogin) {
+        isFirstLogin = user.role === 'admin' || (!user.tutorial_seen && !hasPriorSession);
+      }
+      if (!user.tutorial_seen && user.role !== 'admin') {
+        await store.markTutorialSeen(user.id);
+      }
+
+      const token = crypto.randomBytes(24).toString('hex');
+      await store.createSession(token, user.id);
+
+      const safeUser = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        teacher_code: user.teacher_code,
+        department: user.department,
+        grade: user.grade,
+        section: user.section,
+        bio: user.bio,
+        avatar_color: user.avatar_color,
+        account_status: user.account_status,
+        full_access: user.full_access ? 1 : 0,
+        tutorial_seen: 1,
+      };
+
+      res.setHeader('Set-Cookie', `omniverse_token=${token}; Path=/; HttpOnly; SameSite=Lax`);
+      return sendJson(res, 200, { token, user: safeUser, isFirstLogin });
+    }
+
     if (pathname === '/api/auth/change-password' && method === 'POST') {
       if (!currentUser) return sendJson(res, 401, { error: 'Authentication required.' });
       const body = await parseBody(req);
@@ -1438,10 +1551,36 @@ const server = http.createServer(async (req, res) => {
     }
 
     // =========================================================================
+    // LANDING PAGE AT ROOT (/) & MAIN OMNIVERSE APP AT /app
+    // =========================================================================
+    if (pathname === '/' || pathname === '/index.html' || pathname === '/landing' || pathname === '/landing/') {
+      const rootLandingHtml = path.join(__dirname, 'index.html');
+      if (fs.existsSync(rootLandingHtml)) {
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache',
+        });
+        return fs.createReadStream(rootLandingHtml).pipe(res);
+      }
+    }
+
+    const publicDir = path.join(__dirname, 'public');
+    if (pathname === '/app' || pathname === '/app/') {
+      const appHtml = path.join(publicDir, 'index.html');
+      if (fs.existsSync(appHtml)) {
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache',
+          'Referrer-Policy': 'no-referrer-when-downgrade',
+        });
+        return fs.createReadStream(appHtml).pipe(res);
+      }
+    }
+
+    // =========================================================================
     // STATIC ASSETS & SPA FRONTEND SERVING
     // =========================================================================
-    const publicDir = path.join(__dirname, 'public');
-    let filePath = path.join(publicDir, pathname === '/' ? 'index.html' : pathname);
+    let filePath = path.join(publicDir, pathname);
 
     if (!filePath.startsWith(publicDir)) {
       res.writeHead(403);

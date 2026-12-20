@@ -1,0 +1,2414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAKS OMNIVERSE — A Universe of Student Ideas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@400;500;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: rgba(8, 10, 16, 0.72);
+      --surface-strong: rgba(10, 12, 20, 0.88);
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text: #f5f7ff;
+      --text-dim: rgba(226, 232, 255, 0.7);
+      --text-muted: rgba(186, 198, 232, 0.48);
+      --cyan: #38bdf8;
+      --violet: #a78bfa;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --font-display: 'Orbitron', 'Chakra Petch', sans-serif;
+      --font-heading: 'Chakra Petch', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Share Tech Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: #000000;
+      color: var(--text);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    body {
+      background: #000000;
+      color: var(--text);
+      overflow-x: clip;
+      line-height: 1.6;
+    }
+
+    /* Persistent Background Pitch-Black Cosmic Canvas */
+    #cosmos-stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      background: #000000;
+    }
+
+    /* Subtle Pitch-Black Vignette Depth */
+    .cosmos-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.78) 100%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, transparent 18%, transparent 82%, rgba(0, 0, 0, 0.7) 100%);
+    }
+
+    /* Top Scroll Progress Hairline */
+    .scroll-progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .scroll-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--gold));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      transition: width 0.08s linear;
+    }
+
+    /* Top Floating Navigation Bar */
+    .top-nav {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1180px, calc(100vw - 32px));
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(5, 7, 12, 0.72);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      z-index: 90;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .nav-logo {
+      height: 24px;
+      width: auto;
+      display: block;
+    }
+
+    .nav-brand-text {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .nav-chapter-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .nav-chapter-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #000000;
+      text-decoration: none;
+      font-family: var(--font-heading);
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .nav-cta:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(255, 255, 255, 0.22);
+    }
+
+    /* Right-Side Chapter Rail */
+    .chapter-rail {
+      position: fixed;
+      right: 22px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 85;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .rail-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px 0;
+      color: var(--text-muted);
+      transition: color 0.25s ease;
+    }
+
+    .rail-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateX(6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      background: rgba(5, 7, 12, 0.88);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .rail-item:hover .rail-label,
+    .rail-item.active .rail-label {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .rail-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .rail-item.active .rail-dot {
+      background: var(--cyan);
+      border-color: #fff;
+      transform: scale(1.35);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+    }
+
+    .rail-item.active {
+      color: var(--text);
+    }
+
+    /* Main Content Layer */
+    main {
+      position: relative;
+      z-index: 10;
+    }
+
+    .container {
+      width: min(1160px, calc(100vw - 40px));
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 16px;
+    }
+
+    .eyebrow::before {
+      content: '';
+      width: 22px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.7;
+    }
+
+    .section-title {
+      font-family: var(--font-heading);
+      font-size: clamp(32px, 4.6vw, 58px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
+    }
+
+    .section-lead {
+      font-size: clamp(16px, 1.5vw, 19px);
+      color: var(--text-dim);
+      max-width: 580px;
+      line-height: 1.65;
+    }
+
+    .glass-card {
+      background: var(--surface);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    /* =========================================================================
+       ACT 1: HERO SLIDE
+    ========================================================================= */
+    .hero-section {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 120px 20px 80px;
+      position: relative;
+    }
+
+    .hero-inner {
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.08);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #bae6fd;
+      margin-bottom: 28px;
+    }
+
+    .hero-brand-lockup {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(14px, 2.2vw, 24px);
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .hero-logo {
+      height: clamp(44px, 6.2vw, 76px);
+      width: auto;
+      display: block;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(38px, 6.8vw, 84px);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      background: linear-gradient(180deg, #ffffff 0%, #dbeafe 65%, #93c5fd 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-subtitle {
+      font-family: var(--font-heading);
+      font-size: clamp(18px, 2.2vw, 25px);
+      font-weight: 400;
+      color: var(--text-dim);
+      max-width: 680px;
+      margin-bottom: 34px;
+      line-height: 1.48;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 56px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #000000;
+      font-family: var(--font-heading);
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 26px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-family: var(--font-heading);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      transition: background 0.22s ease, transform 0.22s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .scroll-cue {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .scroll-mouse {
+      width: 24px;
+      height: 38px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.34);
+      position: relative;
+    }
+
+    .scroll-mouse::after {
+      content: '';
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      width: 4px;
+      height: 7px;
+      margin-left: -2px;
+      border-radius: 2px;
+      background: var(--cyan);
+      animation: scrollWheel 1.8s ease-in-out infinite;
+    }
+
+    @keyframes scrollWheel {
+      0% { opacity: 0; transform: translateY(0); }
+      30% { opacity: 1; }
+      80% { opacity: 0; transform: translateY(13px); }
+      100% { opacity: 0; transform: translateY(13px); }
+    }
+
+    /* =========================================================================
+       ACT 2: SCROLL-SCRUBBED MANIFESTO (KINETIC WORD REVEAL)
+    ========================================================================= */
+    .manifesto-track {
+      height: 220vh;
+      position: relative;
+    }
+
+    .manifesto-sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 96px 24px 48px;
+    }
+
+    .manifesto-box {
+      max-width: 980px;
+      width: 100%;
+    }
+
+    .manifesto-text {
+      font-family: var(--font-heading);
+      font-size: clamp(26px, 4.0vw, 52px);
+      font-weight: 600;
+      line-height: 1.24;
+      letter-spacing: -0.015em;
+    }
+
+    .manifesto-word {
+      display: inline-block;
+      margin-right: 0.24em;
+      color: rgba(255, 255, 255, 0.14);
+      transition: color 0.18s ease, text-shadow 0.18s ease;
+    }
+
+    .manifesto-word.lit {
+      color: #ffffff;
+    }
+
+    .manifesto-word.accent.lit {
+      color: var(--cyan);
+      text-shadow: 0 0 28px rgba(56, 189, 248, 0.45);
+    }
+
+    .manifesto-word.gold.lit {
+      color: var(--gold);
+      text-shadow: 0 0 28px rgba(251, 191, 36, 0.4);
+    }
+
+    .manifesto-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 42px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .manifesto-stats.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .m-stat {
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: rgba(8, 10, 16, 0.72);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+    }
+
+    .m-stat-val {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 2.2vw, 27px);
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .m-stat-label {
+      font-size: 12.5px;
+      color: var(--text-dim);
+    }
+
+    /* =========================================================================
+       ACT 3: STICKY GALAXIES PRESENTATION (6 CLUBS)
+    ========================================================================= */
+    .galaxies-track {
+      height: 360vh;
+      position: relative;
+    }
+
+    .sticky-stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 90px 0 40px;
+    }
+
+    .galaxies-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .galaxy-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 26px;
+    }
+
+    .galaxy-pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      font-family: var(--font-heading);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .galaxy-pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .galaxy-pill.active {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.36);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .galaxy-showcase-card {
+      padding: 32px;
+      position: relative;
+      overflow: hidden;
+      min-height: 410px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .galaxy-orb-bg {
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      right: -85px;
+      top: -85px;
+      filter: blur(52px);
+      opacity: 0.34;
+      transition: background 0.55s ease;
+      pointer-events: none;
+    }
+
+    .galaxy-orbit-visual {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      margin-bottom: 22px;
+    }
+
+    .orbit-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.24);
+      animation: spinSlow 18s linear infinite;
+    }
+
+    .orbit-ring.inner {
+      inset: 20px;
+      border-style: solid;
+      border-color: rgba(255, 255, 255, 0.16);
+      animation-direction: reverse;
+      animation-duration: 12s;
+    }
+
+    .orbit-core {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: background 0.45s ease, box-shadow 0.45s ease;
+    }
+
+    .orbit-satellite {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      margin-left: -4px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 12px #fff;
+    }
+
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+
+    .galaxy-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .galaxy-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .galaxy-counter {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .galaxy-name {
+      font-family: var(--font-heading);
+      font-size: clamp(26px, 2.8vw, 36px);
+      font-weight: 700;
+      margin-bottom: 10px;
+      letter-spacing: -0.015em;
+    }
+
+    .galaxy-desc {
+      font-size: 15.5px;
+      color: var(--text-dim);
+      margin-bottom: 22px;
+      line-height: 1.6;
+    }
+
+    .galaxy-projects {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .mini-star-chip {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mini-star-chip strong {
+      display: block;
+      font-size: 13.5px;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+
+    .mini-star-chip span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       ACT 4: MISSIONS -> STARS LIFECYCLE (STICKY 3-STEP)
+    ========================================================================= */
+    .lifecycle-track {
+      height: 300vh;
+      position: relative;
+    }
+
+    .lifecycle-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.15fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 26px;
+    }
+
+    .step-item {
+      padding: 18px 20px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.02);
+      transition: all 0.35s ease;
+      cursor: pointer;
+    }
+
+    .step-item.active {
+      background: rgba(56, 189, 248, 0.09);
+      border-color: rgba(56, 189, 248, 0.35);
+      transform: translateX(6px);
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+
+    .step-item h3 {
+      font-family: var(--font-heading);
+      font-size: 19px;
+      margin-bottom: 4px;
+    }
+
+    .step-item p {
+      font-size: 13.5px;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    .lifecycle-visual {
+      padding: 30px;
+      min-height: 410px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-panel {
+      display: none;
+      animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .stage-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .mock-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .status-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    .status-pill.submitted {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .status-pill.review {
+      background: rgba(167, 139, 250, 0.16);
+      color: #ddd6fe;
+      border: 1px solid rgba(167, 139, 250, 0.35);
+    }
+
+    .status-pill.live {
+      background: rgba(52, 211, 153, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .mock-field {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 12px;
+    }
+
+    .mock-field-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .mock-field-val {
+      font-size: 14.5px;
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .mock-files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .mock-file-chip {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #bae6fd;
+    }
+
+    .star-ignition-banner {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 18px;
+      border-radius: 16px;
+      background: radial-gradient(circle at left, rgba(56, 189, 248, 0.22), rgba(0, 0, 0, 0.55));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 16px;
+    }
+
+    .ignited-star-orb {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: radial-gradient(circle, #ffffff 0%, #7dd3fc 42%, rgba(56, 189, 248, 0) 75%);
+      box-shadow: 0 0 34px rgba(56, 189, 248, 0.9);
+      animation: starPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes starPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    /* =========================================================================
+       ACT 5: SPARKS & SUPERNOVA (INTERACTIVE ENERGY STAGE)
+    ========================================================================= */
+    .spark-track {
+      height: 240vh;
+      position: relative;
+    }
+
+    .spark-stage-card {
+      padding: 40px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .spark-visualizer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 300px;
+      position: relative;
+    }
+
+    .supernova-core {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #bae6fd 45%, rgba(56, 189, 248, 0.15) 75%, transparent 100%);
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.65);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, background 0.35s ease;
+      position: relative;
+      z-index: 2;
+    }
+
+    .supernova-ring {
+      position: absolute;
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(56, 189, 248, 0.32);
+      transition: all 0.4s ease;
+    }
+
+    .supernova-ring.outer {
+      width: 235px;
+      height: 235px;
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.16);
+      animation: spinSlow 22s linear infinite;
+    }
+
+    .spark-tier-badge {
+      margin-top: 26px;
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      letter-spacing: 0.16em;
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.06);
+      transition: all 0.3s ease;
+    }
+
+    .energy-meter {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin: 20px 0 12px;
+    }
+
+    .energy-fill {
+      height: 100%;
+      width: 20%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--gold));
+      transition: width 0.3s ease;
+    }
+
+    .tier-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .spark-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 24px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+      color: #09090b;
+      font-family: var(--font-heading);
+      font-weight: 700;
+      font-size: 15px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(251, 191, 36, 0.32);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .spark-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(251, 191, 36, 0.45);
+    }
+
+    .spark-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* =========================================================================
+       ACT 6: CONSTELLATIONS & COMETS
+    ========================================================================= */
+    .duo-section {
+      min-height: 100vh;
+      padding: 120px 0;
+      display: flex;
+      align-items: center;
+    }
+
+    .duo-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      margin-top: 36px;
+    }
+
+    .duo-card {
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .duo-card h3 {
+      font-family: var(--font-heading);
+      font-size: 26px;
+      margin-bottom: 10px;
+    }
+
+    .duo-card p {
+      color: var(--text-dim);
+      font-size: 15px;
+      margin-bottom: 22px;
+    }
+
+    .constellation-svg {
+      width: 100%;
+      height: 230px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .con-line {
+      stroke: #38bdf8;
+      stroke-width: 2;
+      stroke-dasharray: 240;
+      stroke-dashoffset: 240;
+      transition: stroke-dashoffset 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.8));
+    }
+
+    .duo-card.in-view .con-line {
+      stroke-dashoffset: 0;
+    }
+
+    .comet-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .comet-row {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .comet-row:hover {
+      transform: translateX(4px);
+      border-color: rgba(251, 191, 36, 0.38);
+    }
+
+    .comet-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(251, 191, 36, 0.14);
+      color: #fde68a;
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       ACT 7: MEET COSMO — INTERACTIVE AI GUIDE
+    ========================================================================= */
+    .cosmo-section {
+      min-height: 100vh;
+      padding: 120px 0;
+      display: flex;
+      align-items: center;
+    }
+
+    .cosmo-layout {
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .cosmo-visual-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .cosmo-img {
+      width: min(300px, 68vw);
+      height: auto;
+      display: block;
+      animation: cosmoFloat 4.2s ease-in-out infinite;
+      filter: drop-shadow(0 24px 44px rgba(56, 189, 248, 0.24));
+    }
+
+    @keyframes cosmoFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-12px); }
+    }
+
+    .cosmo-chat-card {
+      padding: 28px;
+    }
+
+    .cosmo-chat-log {
+      min-height: 148px;
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-bubble {
+      padding: 11px 15px;
+      border-radius: 14px;
+      font-size: 14.5px;
+      line-height: 1.55;
+      max-width: 92%;
+    }
+
+    .chat-bubble.user {
+      align-self: flex-end;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #e0f2fe;
+    }
+
+    .chat-bubble.cosmo {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+    }
+
+    .cosmo-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cosmo-prompt-btn {
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .cosmo-prompt-btn:hover,
+    .cosmo-prompt-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #fff;
+    }
+
+    /* =========================================================================
+       ACT 8: THREE ROLES, ONE UNIVERSE
+    ========================================================================= */
+    .roles-section {
+      min-height: 92vh;
+      padding: 110px 0;
+      display: flex;
+      align-items: center;
+    }
+
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+      margin-top: 40px;
+    }
+
+    .role-card {
+      padding: 28px;
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.65s ease, transform 0.65s ease, border-color 0.25s ease;
+    }
+
+    .role-card.in-view {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .role-card:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .role-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 14px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.26);
+    }
+
+    .role-card h3 {
+      font-family: var(--font-heading);
+      font-size: 22px;
+      margin-bottom: 10px;
+    }
+
+    .role-card p {
+      font-size: 14.5px;
+      color: var(--text-dim);
+      margin-bottom: 16px;
+    }
+
+    .role-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13.5px;
+      color: #dbeafe;
+    }
+
+    .role-list li::before {
+      content: '✦';
+      color: var(--cyan);
+      margin-right: 8px;
+      font-size: 11px;
+    }
+
+    /* =========================================================================
+       ACT 9: FINALE CTA
+    ========================================================================= */
+    .finale-section {
+      min-height: 92vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 120px 20px 80px;
+    }
+
+    .finale-card {
+      max-width: 820px;
+      width: 100%;
+      padding: clamp(36px, 6vw, 64px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .finale-logo {
+      height: 44px;
+      width: auto;
+      margin-bottom: 18px;
+    }
+
+    .finale-title {
+      font-family: var(--font-heading);
+      font-size: clamp(30px, 4.6vw, 54px);
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+
+    .finale-sub {
+      font-size: 17px;
+      color: var(--text-dim);
+      max-width: 560px;
+      margin-bottom: 32px;
+    }
+
+    .footer-note {
+      margin-top: 34px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 960px) {
+      .chapter-rail { display: none; }
+      .nav-chapter-pill { display: none; }
+      .galaxies-grid,
+      .lifecycle-grid,
+      .spark-stage-card,
+      .duo-grid,
+      .cosmo-layout,
+      .roles-grid {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .manifesto-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .galaxies-track,
+      .lifecycle-track,
+      .spark-track {
+        height: auto;
+        padding: 80px 0;
+      }
+      .sticky-stage,
+      .manifesto-sticky {
+        position: relative;
+        height: auto;
+        padding: 40px 0;
+      }
+      .manifesto-track {
+        height: auto;
+        padding: 90px 20px;
+      }
+      .manifesto-word {
+        color: #ffffff;
+      }
+      .manifesto-stats {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="cosmos-stage" aria-hidden="true"></canvas>
+  <div class="cosmos-vignette" aria-hidden="true"></div>
+
+  <div class="scroll-progress-track">
+    <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+  </div>
+
+  <!-- Top Minimal Navigation -->
+  <header class="top-nav">
+    <a class="nav-brand" href="#act-hero">
+      <img class="nav-logo raks-logo-img" src="/logo.png" alt="RAKS" />
+      <span class="nav-brand-text">Omniverse</span>
+    </a>
+    <div class="nav-chapter-pill">
+      <span class="nav-chapter-dot"></span>
+      <span id="current-chapter-label">01 · Welcome</span>
+    </div>
+    <a class="nav-cta" href="/app">Enter Omniverse →</a>
+  </header>
+
+  <!-- Right-Side Chapter Rail -->
+  <nav class="chapter-rail" aria-label="Chapters">
+    <button class="rail-item active" data-target="#act-hero"><span class="rail-label">01 · Intro</span><span class="rail-dot"></span></button>
+    <button class="rail-item" data-target="#act-vision"><span class="rail-label">02 · The Vision</span><span class="rail-dot"></span></button>
+    <button class="rail-item" data-target="#act-galaxies"><span class="rail-label">03 · Galaxies</span><span class="rail-dot"></span></button>
+    <button class="rail-item" data-target="#act-lifecycle"><span class="rail-label">04 · Missions → Stars</span><span class="rail-dot"></span></button>
+    <button class="rail-item" data-target="#act-sparks"><span class="rail-label">05 · Sparks &amp; Supernovas</span><span class="rail-dot"></span></button>
+    <button class="rail-item" data-target="#act-constellations"><span class="rail-label">06 · Constellations &amp; Comets</span><span class="rail-dot"></span></button>
+    <button class="rail-item" data-target="#act-cosmo"><span class="rail-label">07 · Meet Cosmo</span><span class="rail-dot"></span></button>
+    <button class="rail-item" data-target="#act-roles"><span class="rail-label">08 · Who It's For</span><span class="rail-dot"></span></button>
+    <button class="rail-item" data-target="#act-finale"><span class="rail-label">09 · Launch</span><span class="rail-dot"></span></button>
+  </nav>
+
+  <main>
+    <!-- =======================================================================
+         ACT 1: HERO SLIDE
+    ======================================================================= -->
+    <section class="hero-section" id="act-hero" data-chapter="01 · Welcome">
+      <div class="hero-inner">
+        <div class="hero-badge">Raks Pallikkoodam School · Coimbatore</div>
+        <div class="hero-brand-lockup">
+          <img class="hero-logo raks-logo-img" src="/logo.png" alt="RAKS" />
+          <h1 class="hero-title">OMNIVERSE</h1>
+        </div>
+        <p class="hero-subtitle">
+          A living cosmic universe where every school club is a galaxy, every student project becomes a shining star, and curiosity lights up the map.
+        </p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="#act-vision">Begin the Experience ↓</a>
+          <a class="btn-ghost" href="/app">Open Live Platform →</a>
+        </div>
+        <div class="scroll-cue">
+          <div class="scroll-mouse"></div>
+          <span>Scroll or use ← → keys</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         ACT 2: SCROLL-SCRUBBED MANIFESTO
+    ======================================================================= -->
+    <section class="manifesto-track" id="act-vision" data-chapter="02 · The Vision">
+      <div class="manifesto-sticky">
+        <div class="manifesto-box">
+          <div class="eyebrow">02 · What Is Raks Omniverse?</div>
+          <p class="manifesto-text" id="manifesto-text">
+            School projects usually disappear into folders. In Raks Omniverse, they launch into a shared digital cosmos—organized by club galaxies, mentored by teachers, celebrated with sparks, and connected into constellations anyone can explore.
+          </p>
+          <div class="manifesto-stats" id="manifesto-stats">
+            <div class="m-stat">
+              <div class="m-stat-val">6 Galaxies</div>
+              <div class="m-stat-label">Dedicated club worlds across STEM, arts &amp; design</div>
+            </div>
+            <div class="m-stat">
+              <div class="m-stat-val">Live Stars</div>
+              <div class="m-stat-label">Real commander-approved student creations</div>
+            </div>
+            <div class="m-stat">
+              <div class="m-stat-val">Supernovas</div>
+              <div class="m-stat-label">Peer-sparked standout breakthroughs</div>
+            </div>
+            <div class="m-stat">
+              <div class="m-stat-val">Cosmo AI</div>
+              <div class="m-stat-label">Official RAKS guide built right into the map</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         ACT 3: GALAXIES = SCHOOL CLUBS (STICKY SCROLL SHOWCASE)
+    ======================================================================= -->
+    <section class="galaxies-track" id="act-galaxies" data-chapter="03 · Club Galaxies">
+      <div class="sticky-stage">
+        <div class="container galaxies-grid">
+          <div>
+            <div class="eyebrow">03 · Explore Club Galaxies</div>
+            <h2 class="section-title">Every club is its own living galaxy.</h2>
+            <p class="section-lead">
+              Instead of static lists, Raks Omniverse maps every school club as an interactive spiral galaxy. Zoom into any galaxy to discover its cadets, commander, and orbiting student projects.
+            </p>
+            <div class="galaxy-pills" id="galaxy-pills"></div>
+          </div>
+
+          <div class="glass-card galaxy-showcase-card" id="galaxy-card">
+            <div class="galaxy-orb-bg" id="gal-orb-bg"></div>
+            <div>
+              <div class="galaxy-meta-row">
+                <span class="galaxy-code" id="gal-code">GAL-01 · ARTIFICIAL INTELLIGENCE</span>
+                <span class="galaxy-counter" id="gal-counter">01 / 06</span>
+              </div>
+              <div class="galaxy-orbit-visual">
+                <div class="orbit-ring"><div class="orbit-satellite"></div></div>
+                <div class="orbit-ring inner"></div>
+                <div class="orbit-core" id="gal-core"></div>
+              </div>
+              <h3 class="galaxy-name" id="gal-name">Artificial Intelligence Galaxy</h3>
+              <p class="galaxy-desc" id="gal-desc"></p>
+            </div>
+            <div class="galaxy-projects" id="gal-projects"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         ACT 4: MISSIONS -> STARS LIFECYCLE
+    ======================================================================= -->
+    <section class="lifecycle-track" id="act-lifecycle" data-chapter="04 · Missions → Stars">
+      <div class="sticky-stage">
+        <div class="container lifecycle-grid">
+          <div>
+            <div class="eyebrow">04 · From Idea to Star</div>
+            <h2 class="section-title">How a project enters the universe.</h2>
+            <p class="section-lead">
+              Every Star on the Cosmic Map starts as a student Mission—reviewed by a Galaxy Commander so quality, originality, and learning come first.
+            </p>
+            <div class="step-list" id="lifecycle-steps">
+              <div class="step-item active" data-step="0">
+                <div class="step-num">STEP 01 · MISSION CONTROL</div>
+                <h3>Launch a Mission</h3>
+                <p>Student Cadets pick their club galaxy, write up how they built their project, and attach visuals, code, or reports.</p>
+              </div>
+              <div class="step-item" data-step="1">
+                <div class="step-num">STEP 02 · COMMANDER REVIEW</div>
+                <h3>Feedback &amp; Approval</h3>
+                <p>The club's Galaxy Commander reviews the submission, offers constructive guidance, or approves it for launch.</p>
+              </div>
+              <div class="step-item" data-step="2">
+                <div class="step-num">STEP 03 · STAR ACTIVATION</div>
+                <h3>Ignite on the Cosmic Map</h3>
+                <p>Approved missions transform into permanent, interactive Stars visible across the entire school universe.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card lifecycle-visual">
+            <!-- Panel 0: Mission Control -->
+            <div class="stage-panel active" data-panel="0">
+              <div class="mock-topbar">
+                <span>Mission Control · New Submission</span>
+                <span class="status-pill submitted">READY TO LAUNCH</span>
+              </div>
+              <div class="mock-field">
+                <div class="mock-field-label">Mission Title</div>
+                <div class="mock-field-val">Neural Edge Vision — Smart Campus Recycling</div>
+              </div>
+              <div class="mock-field">
+                <div class="mock-field-label">Destination Galaxy</div>
+                <div class="mock-field-val">Artificial Intelligence Galaxy</div>
+              </div>
+              <div class="mock-field">
+                <div class="mock-field-label">Supporting Attachments</div>
+                <div class="mock-files">
+                  <span class="mock-file-chip">Project_Preview.svg</span>
+                  <span class="mock-file-chip">Vision_Report.pdf</span>
+                  <span class="mock-file-chip">benchmarks.csv</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 1: Commander Review -->
+            <div class="stage-panel" data-panel="1">
+              <div class="mock-topbar">
+                <span>Galaxy Commander Console · Review Queue</span>
+                <span class="status-pill review">UNDER COMMANDER REVIEW</span>
+              </div>
+              <div class="mock-field">
+                <div class="mock-field-label">Submitted By</div>
+                <div class="mock-field-val">Aarav Mehta · Grade 11 · Artificial Intelligence Galaxy</div>
+              </div>
+              <div class="mock-field">
+                <div class="mock-field-label">Commander Feedback Note</div>
+                <div class="mock-field-val" style="font-weight:400; color:var(--text-dim);">
+                  “Fantastic 28ms real-time edge inference on Raspberry Pi 5. Clear methodology and real campus impact—approved for Star Activation!”
+                </div>
+              </div>
+              <div style="display:flex; gap:10px; margin-top:16px;">
+                <span class="status-pill live" style="padding:8px 14px; font-size:12px;">✓ Approve &amp; Ignite Star</span>
+                <span class="status-pill" style="padding:8px 14px; font-size:12px; background:rgba(255,255,255,0.06); color:var(--text-muted);">Request Revisions</span>
+              </div>
+            </div>
+
+            <!-- Panel 2: Star Activated -->
+            <div class="stage-panel" data-panel="2">
+              <div class="mock-topbar">
+                <span>Cosmic Map · Active Star Node</span>
+                <span class="status-pill live">✦ STAR ACTIVATED</span>
+              </div>
+              <div class="star-ignition-banner">
+                <div class="ignited-star-orb"></div>
+                <div>
+                  <div style="font-family:var(--font-heading); font-size:20px; font-weight:700;">Neural Edge Vision</div>
+                  <div style="font-size:13px; color:var(--text-dim);">Real-time campus waste classifier running on Raspberry Pi</div>
+                </div>
+              </div>
+              <div class="mock-field">
+                <div class="mock-field-label">Cadet &amp; Galaxy</div>
+                <div class="mock-field-val">Aarav Mehta (Grade 11) · Artificial Intelligence Galaxy</div>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:12px; color:#7dd3fc; padding-top:8px;">
+                <span>STATUS: LIVE ON COSMIC MAP</span>
+                <span>✦ READY FOR SPARKS</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         ACT 5: SPARKS & SUPERNOVAS (INTERACTIVE DEMO)
+    ======================================================================= -->
+    <section class="spark-track" id="act-sparks" data-chapter="05 · Sparks &amp; Supernovas">
+      <div class="sticky-stage">
+        <div class="container">
+          <div class="glass-card spark-stage-card">
+            <div>
+              <div class="eyebrow" style="color:var(--gold);">05 · Stellar Energy</div>
+              <h2 class="section-title">Sparks turn great stars into Supernovas.</h2>
+              <p class="section-lead" style="margin-bottom:20px;">
+                Peers and commanders appreciate projects by sending <strong>Sparks</strong>—never self-likes. As a star gathers Stellar Energy, it visibly grows brighter until it ignites into a <strong>Supernova</strong>.
+              </p>
+              <div class="energy-meter">
+                <div class="energy-fill" id="spark-energy-fill"></div>
+              </div>
+              <div class="tier-labels">
+                <span>Star</span>
+                <span>Bright (10+)</span>
+                <span>Radiant (25+)</span>
+                <span style="color:var(--gold);">Supernova (50+)</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+                <button class="spark-btn" id="demo-spark-btn" type="button">✦ Send a Spark</button>
+                <span style="font-family:var(--font-mono); font-size:13px; color:var(--text-dim);">
+                  <strong id="spark-count-num" style="color:#fff; font-size:18px;">12</strong> Stellar Energy
+                </span>
+              </div>
+            </div>
+
+            <div class="spark-visualizer">
+              <div class="supernova-ring outer" id="sn-ring-outer"></div>
+              <div class="supernova-ring" id="sn-ring-inner"></div>
+              <div class="supernova-core" id="sn-core"></div>
+              <div class="spark-tier-badge" id="sn-tier-badge">BRIGHT STAR</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         ACT 6: CONSTELLATIONS & COMETS
+    ======================================================================= -->
+    <section class="duo-section" id="act-constellations" data-chapter="06 · Constellations &amp; Comets">
+      <div class="container">
+        <div class="eyebrow">06 · Bigger Patterns &amp; Live Events</div>
+        <h2 class="section-title">Connected knowledge. Campus pulse.</h2>
+        <p class="section-lead">
+          Individual stars don't exist in isolation—Galaxy Commanders link related projects into Constellations, while Comets announce every upcoming campus showcase and deadline.
+        </p>
+
+        <div class="duo-grid">
+          <div class="glass-card duo-card reveal-on-scroll">
+            <div>
+              <div class="eyebrow" style="margin-bottom:10px;">Constellations</div>
+              <h3>Luminous learning pathways</h3>
+              <p>Commanders connect related student stars across a galaxy—turning individual projects into themed showcases like <em>Neural Networks</em> or <em>Smart Campus</em>.</p>
+            </div>
+            <svg class="constellation-svg" viewBox="0 0 520 220" role="img" aria-label="Constellation diagram connecting three student stars">
+              <line class="con-line" x1="85" y1="145" x2="255" y2="68" />
+              <line class="con-line" x1="255" y1="68" x2="430" y2="128" style="transition-delay:0.25s;" />
+              <line class="con-line" x1="85" y1="145" x2="430" y2="128" style="stroke-opacity:0.35; transition-delay:0.5s;" />
+              <circle cx="85" cy="145" r="9" fill="#38bdf8" />
+              <circle cx="85" cy="145" r="18" fill="rgba(56,189,248,0.2)" />
+              <text x="85" y="182" fill="#e2e8f0" font-size="11.5" font-family="Chakra Petch, sans-serif" text-anchor="middle">Neural Edge Vision</text>
+
+              <circle cx="255" cy="68" r="10" fill="#fbbf24" />
+              <circle cx="255" cy="68" r="22" fill="rgba(251,191,36,0.22)" />
+              <text x="255" y="38" fill="#fef08a" font-size="12" font-family="Chakra Petch, sans-serif" text-anchor="middle">Sign Language Translator</text>
+
+              <circle cx="430" cy="128" r="9" fill="#a78bfa" />
+              <circle cx="430" cy="128" r="18" fill="rgba(167,139,250,0.22)" />
+              <text x="430" y="166" fill="#e2e8f0" font-size="11.5" font-family="Chakra Petch, sans-serif" text-anchor="middle">Adaptive Quiz Engine</text>
+            </svg>
+          </div>
+
+          <div class="glass-card duo-card reveal-on-scroll">
+            <div>
+              <div class="eyebrow" style="color:var(--gold); margin-bottom:10px;">Comets</div>
+              <h3>Events streaking across campus</h3>
+              <p>Hackathons, workshops, club meetups, and showcase deadlines appear as Comets so the whole school stays in sync.</p>
+            </div>
+            <div class="comet-list">
+              <div class="comet-row">
+                <div>
+                  <strong style="display:block; font-size:14.5px;">RAKS Innovation Hackathon</strong>
+                  <span style="font-size:12.5px; color:var(--text-muted);">AI &amp; Robotics · Main Auditorium</span>
+                </div>
+                <span class="comet-tag">Hackathon</span>
+              </div>
+              <div class="comet-row">
+                <div>
+                  <strong style="display:block; font-size:14.5px;">Elements Lab Showcase</strong>
+                  <span style="font-size:12.5px; color:var(--text-muted);">Chemistry Wing · Open Demo Day</span>
+                </div>
+                <span class="comet-tag">Showcase</span>
+              </div>
+              <div class="comet-row">
+                <div>
+                  <strong style="display:block; font-size:14.5px;">Spoken Word &amp; Verse Evening</strong>
+                  <span style="font-size:12.5px; color:var(--text-muted);">Poetry Galaxy · Amphitheatre</span>
+                </div>
+                <span class="comet-tag">Club Event</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         ACT 7: MEET COSMO — AI GUIDE
+    ======================================================================= -->
+    <section class="cosmo-section" id="act-cosmo" data-chapter="07 · Meet Cosmo">
+      <div class="container cosmo-layout">
+        <div class="cosmo-visual-wrap">
+          <img class="cosmo-img cosmo-logo-img" src="/cosmo_icon.png" alt="Cosmo — Raks AI Agent" />
+          <div style="font-family:var(--font-mono); font-size:11px; letter-spacing:0.16em; text-transform:uppercase; color:var(--cyan); margin-top:14px;">
+            Official RAKS AI Assistant
+          </div>
+        </div>
+
+        <div>
+          <div class="eyebrow">07 · Meet Cosmo</div>
+          <h2 class="section-title">Your friendly guide to the Omniverse.</h2>
+          <p class="section-lead" style="margin-bottom:22px;">
+            Cosmo is built specifically for Raks Pallikkoodam School—helping cadets, commanders, and visitors discover club galaxies, track mission approvals, and stay updated on campus events. Try asking Cosmo below:
+          </p>
+
+          <div class="glass-card cosmo-chat-card">
+            <div class="cosmo-chat-log" id="cosmo-chat-log">
+              <div class="chat-bubble cosmo">
+                Hey there! I’m Cosmo, your guide to Raks Pallikkoodam School’s Omniverse. Tap any question below to see how I help!
+              </div>
+            </div>
+            <div class="cosmo-prompts" id="cosmo-prompts">
+              <button class="cosmo-prompt-btn" data-q="What is Raks Omniverse?">What is Raks Omniverse?</button>
+              <button class="cosmo-prompt-btn" data-q="Which clubs have galaxies?">Which clubs have galaxies?</button>
+              <button class="cosmo-prompt-btn" data-q="How do I launch a Star?">How do I launch a Star?</button>
+              <button class="cosmo-prompt-btn" data-q="What is a Supernova?">What is a Supernova?</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         ACT 8: THREE ROLES, ONE UNIVERSE
+    ======================================================================= -->
+    <section class="roles-section" id="act-roles" data-chapter="08 · Who It's For">
+      <div class="container">
+        <div class="eyebrow">08 · Built for the Whole School</div>
+        <h2 class="section-title">Three roles. One shared universe.</h2>
+        <p class="section-lead">
+          Raks Omniverse balances creative freedom for students with thoughtful mentorship from teachers and clean oversight for school leaders.
+        </p>
+
+        <div class="roles-grid">
+          <article class="glass-card role-card reveal-on-scroll">
+            <div class="role-tag">ROLE 01</div>
+            <h3>Student Cadets</h3>
+            <p>Turn curiosity into a living portfolio that grows across grades and clubs.</p>
+            <ul class="role-list">
+              <li>Join club galaxies &amp; request new ones</li>
+              <li>Submit projects via Mission Control</li>
+              <li>Spark peer stars &amp; reach Supernova</li>
+            </ul>
+          </article>
+
+          <article class="glass-card role-card reveal-on-scroll" style="transition-delay:0.12s;">
+            <div class="role-tag">ROLE 02</div>
+            <h3>Galaxy Commander</h3>
+            <p>Guide club communities, give meaningful feedback, and curate standout work.</p>
+            <ul class="role-list">
+              <li>Review missions &amp; activate Stars</li>
+              <li>Weave projects into Constellations</li>
+              <li>Launch Comets for club events</li>
+            </ul>
+          </article>
+
+          <article class="glass-card role-card reveal-on-scroll" style="transition-delay:0.24s;">
+            <div class="role-tag">ROLE 03</div>
+            <h3>Universe Admin</h3>
+            <p>Keep the school-wide ecosystem safe, organized, and thriving every term.</p>
+            <ul class="role-list">
+              <li>Manage galaxies &amp; school accounts</li>
+              <li>Tune Supernova energy thresholds</li>
+              <li>Preview cadet &amp; commander views</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         ACT 9: FINALE CTA
+    ======================================================================= -->
+    <section class="finale-section" id="act-finale" data-chapter="09 · Launch">
+      <div class="glass-card finale-card">
+        <img class="finale-logo raks-logo-img" src="/logo.png" alt="RAKS" />
+        <h2 class="finale-title">Ready to explore the universe of ideas?</h2>
+        <p class="finale-sub">
+          Step onto the live Cosmic Map, zoom into Raks Pallikkoodam’s six club galaxies, and see what students are building right now.
+        </p>
+        <div class="hero-actions" style="margin-bottom:0;">
+          <a class="btn-primary" href="/app">Enter Raks Omniverse →</a>
+          <a class="btn-ghost" href="#act-hero">Back to Top ↑</a>
+        </div>
+        <div class="footer-note">Raks Pallikkoodam School · Coimbatore · Raks Omniverse</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      // =======================================================================
+      // 1. ASSET FALLBACKS (uses public/ via server / and ./public/ on file://)
+      // =======================================================================
+      const logoSources = ['/logo.png', './public/logo.png', '/logo.webp', './public/logo.webp'];
+      document.querySelectorAll('.raks-logo-img').forEach((img) => {
+        let i = 0;
+        img.addEventListener('error', () => {
+          i += 1;
+          if (i < logoSources.length) img.src = logoSources[i];
+        });
+      });
+      const cosmoSources = ['/cosmo_icon.png', './public/cosmo_icon.png'];
+      document.querySelectorAll('.cosmo-logo-img').forEach((img) => {
+        let i = 0;
+        img.addEventListener('error', () => {
+          i += 1;
+          if (i < cosmoSources.length) img.src = cosmoSources[i];
+        });
+      });
+
+      // =======================================================================
+      // 2. DATA FOR CLUB GALAXIES & COSMO MINI-DEMO
+      // =======================================================================
+      const GALAXIES = [
+        {
+          code: 'GAL-01 · ARTIFICIAL INTELLIGENCE',
+          name: 'Artificial Intelligence Galaxy',
+          color: '#38bdf8',
+          desc: 'Students build real computer vision systems, neural classifiers, and adaptive learning tools that solve everyday campus problems.',
+          projects: [
+            { title: 'Neural Edge Vision', meta: 'Raspberry Pi waste classifier · 28ms' },
+            { title: 'Sign Language Translator', meta: 'Real-time ISL gesture-to-caption AI' },
+          ],
+        },
+        {
+          code: 'GAL-02 · ROBOTICS',
+          name: 'Robotics Galaxy',
+          color: '#fb923c',
+          desc: 'From self-balancing rovers to 6-axis robotic arms and solar-tracking gimbals, cadets combine mechanics, electronics, and code.',
+          projects: [
+            { title: 'Autonomous Balancing Rover', meta: 'ESP32 + PID stabilization @ 250Hz' },
+            { title: '6-DOF Robotic Arm Rig', meta: 'Inverse-kinematics lab sorter' },
+          ],
+        },
+        {
+          code: 'GAL-03 · ARCHITECTURE',
+          name: 'Architecture Galaxy',
+          color: '#34d399',
+          desc: 'Spatial design meets sustainability—students reimagine courtyards, shaded pavilions, and bioclimatic campus spaces.',
+          projects: [
+            { title: 'Bioclimatic Courtyard Pavilion', meta: 'Passive cooling & daylight study' },
+            { title: 'Modular Amphitheatre', meta: 'Acoustic timber & bamboo concept' },
+          ],
+        },
+        {
+          code: 'GAL-04 · ELEMENTS',
+          name: 'Elements Galaxy',
+          color: '#2dd4bf',
+          desc: 'Hands-on chemistry, materials science, and environmental testing—turning lab curiosity into documented experiments.',
+          projects: [
+            { title: 'Bio-Polymer Film Lab', meta: 'Starch-based biodegradable wrap' },
+            { title: 'Campus Water Spectroscopy', meta: 'pH & dissolved mineral mapping' },
+          ],
+        },
+        {
+          code: 'GAL-05 · POETRY',
+          name: 'Poetry Galaxy',
+          color: '#f472b6',
+          desc: 'Original verse, spoken word performances, and curated student anthologies celebrating language, rhythm, and voice.',
+          projects: [
+            { title: 'Monsoon Verses Anthology', meta: 'Bilingual student poetry collection' },
+            { title: 'Voices of Coimbatore', meta: 'Recorded spoken-word showcase' },
+          ],
+        },
+        {
+          code: 'GAL-06 · MATH',
+          name: 'Math Galaxy',
+          color: '#a78bfa',
+          desc: 'Visual proofs, cryptography, Markov models, and mathematical simulations that make abstract ideas tangible.',
+          projects: [
+            { title: 'Elliptic Curve Visualizer', meta: 'Interactive cryptography sandbox' },
+            { title: 'Campus Traffic Markov Model', meta: 'Probabilistic flow simulation' },
+          ],
+        },
+      ];
+
+      const COSMO_ANSWERS = {
+        'What is Raks Omniverse?':
+          'Raks Omniverse is Raks Pallikkoodam School’s living digital universe where student club projects shine as Stars on an interactive Cosmic Map!',
+        'Which clubs have galaxies?':
+          'We have six active club galaxies: Artificial Intelligence, Robotics, Architecture, Elements, Poetry, and Math—each led by a Galaxy Commander.',
+        'How do I launch a Star?':
+          'Just open Mission Control, pick your club galaxy, upload your project write-up and files, and submit—once your Galaxy Commander approves it, your Star ignites live!',
+        'What is a Supernova?':
+          'When fellow cadets and commanders love a Star, they send it Sparks—and once it gathers enough Stellar Energy, it transforms into a glowing Supernova!',
+      };
+
+      // =======================================================================
+      // 3. KINETIC WORD REVEAL SETUP (ACT 2)
+      // =======================================================================
+      const manifestoEl = document.getElementById('manifesto-text');
+      const accentWords = new Set(['Raks', 'Omniverse,', 'cosmos—organized', 'galaxies,', 'constellations']);
+      const goldWords = new Set(['sparks,', 'explore.']);
+      const rawWords = manifestoEl.textContent.trim().split(/\s+/);
+      manifestoEl.innerHTML = rawWords
+        .map((w) => {
+          const cls = accentWords.has(w) ? ' accent' : goldWords.has(w) ? ' gold' : '';
+          return `<span class="manifesto-word${cls}">${w}</span>`;
+        })
+        .join('');
+      const manifestoWordEls = Array.from(manifestoEl.querySelectorAll('.manifesto-word'));
+      const manifestoStatsEl = document.getElementById('manifesto-stats');
+
+      // =======================================================================
+      // 4. GALAXIES SHOWCASE CONTROLLER (ACT 3)
+      // =======================================================================
+      const pillsWrap = document.getElementById('galaxy-pills');
+      let activeGalaxyIdx = 0;
+      let manualGalaxyOverrideUntil = 0;
+
+      GALAXIES.forEach((g, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'galaxy-pill' + (idx === 0 ? ' active' : '');
+        btn.innerHTML = `<span class="galaxy-pill-dot" style="background:${g.color}; box-shadow:0 0 8px ${g.color};"></span>${g.name.replace(' Galaxy', '')}`;
+        btn.addEventListener('click', () => {
+          manualGalaxyOverrideUntil = performance.now() + 4500;
+          renderGalaxy(idx);
+        });
+        pillsWrap.appendChild(btn);
+      });
+
+      function renderGalaxy(idx) {
+        if (idx === activeGalaxyIdx && document.getElementById('gal-desc').textContent) return;
+        activeGalaxyIdx = idx;
+        const g = GALAXIES[idx];
+        document.getElementById('gal-code').textContent = g.code;
+        document.getElementById('gal-counter').textContent = `0${idx + 1} / 0${GALAXIES.length}`;
+        document.getElementById('gal-name').textContent = g.name;
+        document.getElementById('gal-desc').textContent = g.desc;
+        document.getElementById('gal-orb-bg').style.background = `radial-gradient(circle, ${g.color}, transparent 70%)`;
+        const core = document.getElementById('gal-core');
+        core.style.background = `radial-gradient(circle, #ffffff 0%, ${g.color} 55%, transparent 100%)`;
+        core.style.boxShadow = `0 0 36px ${g.color}`;
+        document.getElementById('gal-projects').innerHTML = g.projects
+          .map((p) => `<div class="mini-star-chip"><strong>✦ ${p.title}</strong><span>${p.meta}</span></div>`)
+          .join('');
+        Array.from(pillsWrap.children).forEach((el, i) => el.classList.toggle('active', i === idx));
+      }
+      renderGalaxy(0);
+
+      // =======================================================================
+      // 5. LIFECYCLE CONTROLLER (ACT 4)
+      // =======================================================================
+      const stepEls = Array.from(document.querySelectorAll('#lifecycle-steps .step-item'));
+      const panelEls = Array.from(document.querySelectorAll('.lifecycle-visual .stage-panel'));
+      let activeStepIdx = 0;
+      let manualStepOverrideUntil = 0;
+
+      function setLifecycleStep(idx) {
+        if (idx === activeStepIdx) return;
+        activeStepIdx = idx;
+        stepEls.forEach((el, i) => el.classList.toggle('active', i === idx));
+        panelEls.forEach((el, i) => el.classList.toggle('active', i === idx));
+      }
+
+      stepEls.forEach((el, idx) => {
+        el.addEventListener('click', () => {
+          manualStepOverrideUntil = performance.now() + 4500;
+          setLifecycleStep(idx);
+        });
+      });
+
+      // =======================================================================
+      // 6. INTERACTIVE SPARKS & SUPERNOVA CONTROLLER (ACT 5)
+      // =======================================================================
+      let bonusSparks = 0;
+      let scrollSparks = 12;
+      const sparkBtn = document.getElementById('demo-spark-btn');
+      const sparkCountEl = document.getElementById('spark-count-num');
+      const energyFillEl = document.getElementById('spark-energy-fill');
+      const snCore = document.getElementById('sn-core');
+      const snInner = document.getElementById('sn-ring-inner');
+      const snOuter = document.getElementById('sn-ring-outer');
+      const snBadge = document.getElementById('sn-tier-badge');
+
+      const burstParticles = [];
+      function spawnSparkBurst(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.6 + Math.random() * 5.2;
+          burstParticles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.018 + Math.random() * 0.02,
+            size: 1.8 + Math.random() * 2.8,
+            color,
+          });
+        }
+      }
+
+      function updateSparkVisual() {
+        const total = Math.min(75, scrollSparks + bonusSparks);
+        sparkCountEl.textContent = total;
+        const pct = Math.min(100, (total / 55) * 100);
+        energyFillEl.style.width = `${pct}%`;
+
+        let tier = 'STANDARD STAR';
+        let scale = 0.88;
+        let color = '#38bdf8';
+        let glow = 'rgba(56, 189, 248, 0.65)';
+
+        if (total >= 50) {
+          tier = '✦ SUPERNOVA IGNITED';
+          scale = 1.38;
+          color = '#fbbf24';
+          glow = 'rgba(251, 191, 36, 0.95)';
+          snBadge.style.borderColor = 'rgba(251, 191, 36, 0.7)';
+          snBadge.style.color = '#fef08a';
+          snBadge.style.background = 'rgba(251, 191, 36, 0.16)';
+        } else if (total >= 25) {
+          tier = 'RADIANT STAR';
+          scale = 1.16;
+          color = '#a78bfa';
+          glow = 'rgba(167, 139, 250, 0.82)';
+          snBadge.style.borderColor = 'rgba(167, 139, 250, 0.5)';
+          snBadge.style.color = '#e9d5ff';
+          snBadge.style.background = 'rgba(167, 139, 250, 0.12)';
+        } else if (total >= 10) {
+          tier = 'BRIGHT STAR';
+          scale = 1.02;
+          color = '#38bdf8';
+          glow = 'rgba(56, 189, 248, 0.72)';
+          snBadge.style.borderColor = 'rgba(56, 189, 248, 0.45)';
+          snBadge.style.color = '#bae6fd';
+          snBadge.style.background = 'rgba(56, 189, 248, 0.1)';
+        } else {
+          snBadge.style.borderColor = 'rgba(255,255,255,0.22)';
+          snBadge.style.color = '#f8fafc';
+          snBadge.style.background = 'rgba(255,255,255,0.06)';
+        }
+
+        snBadge.textContent = tier;
+        snCore.style.transform = `scale(${scale})`;
+        snCore.style.background = `radial-gradient(circle, #ffffff 0%, ${color} 46%, transparent 78%)`;
+        snCore.style.boxShadow = `0 0 ${total >= 50 ? 75 : 44}px ${glow}`;
+        snInner.style.borderColor = glow;
+        snInner.style.transform = `scale(${0.92 + (pct / 100) * 0.28})`;
+        snOuter.style.borderColor = total >= 50 ? 'rgba(251, 191, 36, 0.45)' : 'rgba(255, 255, 255, 0.16)';
+      }
+
+      sparkBtn.addEventListener('click', () => {
+        bonusSparks += 8;
+        updateSparkVisual();
+        const rect = snCore.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const isSupernova = scrollSparks + bonusSparks >= 50;
+        spawnSparkBurst(cx, cy, isSupernova ? '#fbbf24' : '#38bdf8', isSupernova ? 38 : 20);
+      });
+
+      // =======================================================================
+      // 7. COSMO MINI-DEMO (ACT 7)
+      // =======================================================================
+      const chatLog = document.getElementById('cosmo-chat-log');
+      const promptBtns = Array.from(document.querySelectorAll('.cosmo-prompt-btn'));
+      let cosmoTimer = null;
+
+      promptBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const q = btn.dataset.q;
+          promptBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          if (cosmoTimer) clearTimeout(cosmoTimer);
+          chatLog.innerHTML = `
+            <div class="chat-bubble user">${q}</div>
+            <div class="chat-bubble cosmo" id="cosmo-typing">Cosmo is thinking…</div>
+          `;
+          cosmoTimer = setTimeout(() => {
+            const el = document.getElementById('cosmo-typing');
+            if (el) el.textContent = COSMO_ANSWERS[q] || COSMO_ANSWERS['What is Raks Omniverse?'];
+          }, 320);
+        });
+      });
+
+      // =======================================================================
+      // 8. SCROLL CHOREOGRAPHY, CHAPTER RAIL & KEYBOARD NAVIGATION
+      // =======================================================================
+      const progressBar = document.getElementById('scroll-progress-bar');
+      const chapterLabelEl = document.getElementById('current-chapter-label');
+      const chapters = Array.from(document.querySelectorAll('main > section[data-chapter]'));
+      const railItems = Array.from(document.querySelectorAll('.rail-item'));
+      const manifestoTrack = document.getElementById('act-vision');
+      const galaxiesTrack = document.getElementById('act-galaxies');
+      const lifecycleTrack = document.getElementById('act-lifecycle');
+      const sparkTrack = document.getElementById('act-sparks');
+
+      let scrollProgress = 0;
+      let scrollVelocity = 0;
+      let lastScrollY = window.scrollY;
+      let currentChapterIndex = 0;
+
+      railItems.forEach((item, idx) => {
+        item.addEventListener('click', () => {
+          const target = document.querySelector(item.dataset.target);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          currentChapterIndex = idx;
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+        if (e.key === 'PageDown' || (e.key === 'ArrowRight' && !e.metaKey)) {
+          e.preventDefault();
+          const next = Math.min(chapters.length - 1, currentChapterIndex + 1);
+          chapters[next].scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (e.key === 'PageUp' || (e.key === 'ArrowLeft' && !e.metaKey)) {
+          e.preventDefault();
+          const prev = Math.max(0, currentChapterIndex - 1);
+          chapters[prev].scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) entry.target.classList.add('in-view');
+          });
+        },
+        { threshold: 0.2 }
+      );
+      document.querySelectorAll('.reveal-on-scroll').forEach((el) => revealObserver.observe(el));
+
+      function trackProgress(el) {
+        const rect = el.getBoundingClientRect();
+        const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
+        return Math.min(1, Math.max(0, -rect.top / scrollable));
+      }
+
+      function onScroll() {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const y = window.scrollY;
+        scrollVelocity = Math.min(40, Math.abs(y - lastScrollY));
+        lastScrollY = y;
+        scrollProgress = Math.min(1, Math.max(0, y / maxScroll));
+        progressBar.style.width = `${(scrollProgress * 100).toFixed(2)}%`;
+
+        const mid = window.innerHeight * 0.42;
+        chapters.forEach((sec, idx) => {
+          const r = sec.getBoundingClientRect();
+          if (r.top <= mid && r.bottom >= mid) {
+            currentChapterIndex = idx;
+            chapterLabelEl.textContent = sec.dataset.chapter;
+            railItems.forEach((ri, i) => ri.classList.toggle('active', i === idx));
+          }
+        });
+
+        if (window.innerWidth > 960) {
+          const mp = trackProgress(manifestoTrack);
+          const litCount = Math.floor(mp * (manifestoWordEls.length + 4));
+          manifestoWordEls.forEach((w, i) => w.classList.toggle('lit', i < litCount));
+          manifestoStatsEl.classList.toggle('visible', mp > 0.68);
+
+          const gp = trackProgress(galaxiesTrack);
+          if (gp > 0 && gp < 1 && performance.now() > manualGalaxyOverrideUntil) {
+            const idx = Math.min(GALAXIES.length - 1, Math.floor(gp * GALAXIES.length));
+            renderGalaxy(idx);
+          }
+
+          const lp = trackProgress(lifecycleTrack);
+          if (lp > 0 && lp < 1 && performance.now() > manualStepOverrideUntil) {
+            const sIdx = Math.min(2, Math.floor(lp * 3));
+            setLifecycleStep(sIdx);
+          }
+
+          const sp = trackProgress(sparkTrack);
+          if (sp > 0 && sp <= 1) {
+            scrollSparks = Math.round(6 + sp * 46);
+            updateSparkVisual();
+          }
+        }
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      onScroll();
+      updateSparkVisual();
+
+      // =======================================================================
+      // 9. PERSISTENT 60FPS PITCH-BLACK COSMIC CANVAS
+      // =======================================================================
+      const canvas = document.getElementById('cosmos-stage');
+      const ctx = canvas.getContext('2d');
+      let W = 0;
+      let H = 0;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const STAR_COUNT = 260;
+      const stars = Array.from({ length: STAR_COUNT }, () => ({
+        x: (Math.random() - 0.5) * 2,
+        y: (Math.random() - 0.5) * 2,
+        z: Math.random(),
+        r: 0.6 + Math.random() * 1.8,
+        twinkle: Math.random() * Math.PI * 2,
+        hue: Math.random() > 0.78 ? '#7dd3fc' : Math.random() > 0.85 ? '#fde68a' : '#ffffff',
+      }));
+
+      const comets = [];
+      let lastCometTime = 0;
+
+      function resizeCanvas() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      let smoothProgress = 0;
+      let smoothVel = 0;
+
+      function animateCosmos(now) {
+        smoothProgress += (scrollProgress - smoothProgress) * 0.08;
+        smoothVel += (scrollVelocity - smoothVel) * 0.1;
+        scrollVelocity *= 0.88;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, W, H);
+
+        // Very subtle accent glow on pure pitch-black background
+        const nebX = W * (0.28 + Math.sin(smoothProgress * Math.PI * 2.2) * 0.24);
+        const nebY = H * (0.35 + Math.cos(smoothProgress * Math.PI * 1.8) * 0.18);
+        const nebGrad = ctx.createRadialGradient(nebX, nebY, 10, nebX, nebY, Math.max(W, H) * 0.56);
+        const chapterAccent =
+          currentChapterIndex === 4
+            ? 'rgba(251, 191, 36, 0.08)'
+            : currentChapterIndex === 5
+            ? 'rgba(167, 139, 250, 0.08)'
+            : 'rgba(56, 189, 248, 0.07)';
+        nebGrad.addColorStop(0, chapterAccent);
+        nebGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = nebGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // 3D Starfield with scroll-driven warp speed
+        const speed = 0.0008 + smoothVel * 0.00055;
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          s.z -= speed;
+          if (s.z <= 0.02) {
+            s.z = 1;
+            s.x = (Math.random() - 0.5) * 2;
+            s.y = (Math.random() - 0.5) * 2;
+          }
+          const k = 0.55 / s.z;
+          const sx = cx + s.x * cx * k;
+          const sy = cy + s.y * cy * k - smoothProgress * 90 * (1 - s.z);
+          if (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20) continue;
+
+          const alpha = Math.min(1, (1 - s.z) * 1.15) * (0.65 + 0.35 * Math.sin(now * 0.002 + s.twinkle));
+          const rad = s.r * (1.25 - s.z * 0.7);
+
+          if (smoothVel > 4) {
+            ctx.strokeStyle = s.hue;
+            ctx.globalAlpha = alpha * 0.45;
+            ctx.lineWidth = rad * 0.8;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + (sx - cx) * smoothVel * 0.003, sy + (sy - cy) * smoothVel * 0.003);
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = s.hue;
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(0.5, rad), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        const cometInterval = currentChapterIndex === 5 ? 2400 : 6200;
+        if (now - lastCometTime > cometInterval) {
+          lastCometTime = now;
+          comets.push({
+            x: Math.random() * W * 0.7,
+            y: Math.random() * H * 0.35,
+            vx: 5.5 + Math.random() * 4,
+            vy: 2.2 + Math.random() * 2,
+            life: 1,
+          });
+        }
+        for (let i = comets.length - 1; i >= 0; i--) {
+          const c = comets[i];
+          c.x += c.vx;
+          c.y += c.vy;
+          c.life -= 0.014;
+          if (c.life <= 0) {
+            comets.splice(i, 1);
+            continue;
+          }
+          const grad = ctx.createLinearGradient(c.x, c.y, c.x - c.vx * 14, c.y - c.vy * 14);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${c.life})`);
+          grad.addColorStop(0.35, `rgba(56, 189, 248, ${c.life * 0.65})`);
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(c.x, c.y);
+          ctx.lineTo(c.x - c.vx * 14, c.y - c.vy * 14);
+          ctx.stroke();
+        }
+
+        for (let i = burstParticles.length - 1; i >= 0; i--) {
+          const p = burstParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            burstParticles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        requestAnimationFrame(animateCosmos);
+      }
+
+      requestAnimationFrame(animateCosmos);
+    })();
+  </script>
+</body>
+</html>

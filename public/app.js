@@ -28,7 +28,7 @@
   };
 
   const state = {
-    route: window.location.pathname === '/' ? '/cosmic-map' : window.location.pathname,
+    route: (window.location.pathname === '/' || window.location.pathname === '/app' || window.location.pathname === '/app/') ? '/cosmic-map' : window.location.pathname,
     user: null,
     demoUsers: [],
     unreadCount: 0,
@@ -377,7 +377,7 @@
 
       window.addEventListener('popstate', () => {
         stopCosmoSpeech();
-        state.route = window.location.pathname === '/' ? '/cosmic-map' : window.location.pathname;
+        state.route = (window.location.pathname === '/' || window.location.pathname === '/app' || window.location.pathname === '/app/') ? '/cosmic-map' : window.location.pathname;
         handleUrlParams();
         renderShell();
       });
@@ -933,7 +933,7 @@
           <div style="font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">
             DEEP SPACE OBSERVATORY
           </div>
-          <h2 style="display:flex; align-items:center; gap:9px; font-size:19px; font-weight:600; color:var(--text-primary); margin-bottom:8px;"><img src="/logo.webp" alt="RAKS" class="cosmic-inline-logo" /><span>Omniverse</span></h2>
+          <h2 style="display:flex; align-items:center; gap:9px; font-size:19px; font-weight:600; color:var(--text-primary); margin-bottom:8px;"><img src="/logo.png" alt="RAKS" class="cosmic-inline-logo" onerror="if(!this.dataset.f){this.dataset.f='1';this.src='logo.png';}else if(this.dataset.f==='1'){this.dataset.f='2';this.src='/logo.webp';}else if(this.dataset.f==='2'){this.dataset.f='3';this.src='/raks-logo.png';}" /><span>Omniverse</span></h2>
           <p style="font-size:12.5px; color:var(--text-secondary); line-height:1.5; margin-bottom:12px;">
             Click any galaxy to zoom into its star system and explore student projects and constellations.
           </p>
@@ -4998,6 +4998,24 @@
               START ZOOMING
             </button>
           </form>
+
+          <div style="display:flex; align-items:center; gap:12px; margin:18px 0 14px;">
+            <div style="flex:1; height:1px; background:rgba(255,255,255,0.14);"></div>
+            <span style="font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.16em; color:rgba(255,255,255,0.48);">OR</span>
+            <div style="flex:1; height:1px; background:rgba(255,255,255,0.14);"></div>
+          </div>
+
+          <div id="google-signin-wrap" style="display:flex; justify-content:center; min-height:44px;">
+            <button type="button" id="google-fallback-btn" style="width:100%; display:inline-flex; align-items:center; justify-content:center; gap:10px; padding:11px 16px; border-radius:999px; background:#ffffff; color:#111827; border:1px solid rgba(255,255,255,0.22); font-size:14px; font-weight:600; cursor:pointer;">
+              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+          </div>
         </div>
       </div>
     `;
@@ -5012,8 +5030,38 @@
       }
     };
 
+    const completeLogin = async (data) => {
+      state.user = data.user;
+      localStorage.setItem('omniverse_logged_in', '1');
+      localStorage.setItem('omniverse_user_id', data.user.id);
+      await refreshUniverseData();
+      if (state.route !== "/cosmic-map") {
+        state.route = "/cosmic-map";
+        window.history.pushState({}, "", "/cosmic-map");
+      }
+      renderShell();
+      overlay.innerHTML = "";
+      const seenKey = 'omniverse_tutorial_seen_' + data.user.id;
+      const shouldShowTutorial = data.user.role === 'admin' || (!!data.isFirstLogin && localStorage.getItem(seenKey) !== '1');
+      if (data.user.role !== 'admin') {
+        localStorage.setItem(seenKey, '1');
+      }
+      const launchTour = () => {
+        if (shouldShowTutorial) {
+          setTimeout(() => startInteractiveTutorial(), 180);
+        }
+      };
+      if (window.playOmniverseIntro) {
+        window.playOmniverseIntro(launchTour);
+      } else {
+        launchTour();
+      }
+      showToast("Coordinates Locked", `Welcome to the Omniverse, ${state.user.name}.`, "success");
+    };
+
     const closeBtn = document.getElementById("close-auth-modal");
     if (closeBtn) closeBtn.addEventListener("click", closeWithZoom);
+
     document.getElementById("auth-login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -5024,36 +5072,73 @@
           method: "POST",
           body: JSON.stringify({ email, password, role }),
         });
-        state.user = data.user;
-        localStorage.setItem('omniverse_logged_in', '1');
-        localStorage.setItem('omniverse_user_id', data.user.id);
-        await refreshUniverseData();
-        if (state.route !== "/cosmic-map") {
-          state.route = "/cosmic-map";
-          window.history.pushState({}, "", "/cosmic-map");
-        }
-        renderShell();
-        overlay.innerHTML = "";
-        const seenKey = 'omniverse_tutorial_seen_' + data.user.id;
-        const shouldShowTutorial = data.user.role === 'admin' || (!!data.isFirstLogin && localStorage.getItem(seenKey) !== '1');
-        if (data.user.role !== 'admin') {
-          localStorage.setItem(seenKey, '1');
-        }
-        const launchTour = () => {
-          if (shouldShowTutorial) {
-            setTimeout(() => startInteractiveTutorial(), 180);
-          }
-        };
-        if (window.playOmniverseIntro) {
-          window.playOmniverseIntro(launchTour);
-        } else {
-          launchTour();
-        }
-        showToast("Coordinates Locked", `Welcome to the Omniverse, ${state.user.name}.`, "success");
+        await completeLogin(data);
       } catch (err) {
         showToast("Access Denied", err.message, "error");
       }
     });
+
+    // Initialize "Continue with Google" via Google Identity Services
+    (async () => {
+      const wrap = document.getElementById("google-signin-wrap");
+      const fallbackBtn = document.getElementById("google-fallback-btn");
+      try {
+        const cfg = await api("/api/auth/google-config");
+        if (!cfg || !cfg.enabled || !cfg.clientId) {
+          if (fallbackBtn) {
+            fallbackBtn.addEventListener("click", () => {
+              showToast(
+                "Google Sign-In Setup Needed",
+                "Add GOOGLE_CLIENT_ID to your .env file (or Render env vars) and restart the server.",
+                "error"
+              );
+            });
+          }
+          return;
+        }
+
+        const mountGoogleButton = (attempt = 0) => {
+          if (!document.getElementById("google-signin-wrap")) return;
+          if (window.google && window.google.accounts && window.google.accounts.id) {
+            window.google.accounts.id.initialize({
+              client_id: cfg.clientId,
+              callback: async (response) => {
+                try {
+                  const data = await api("/api/auth/google", {
+                    method: "POST",
+                    body: JSON.stringify({ credential: response.credential }),
+                  });
+                  await completeLogin(data);
+                } catch (err) {
+                  showToast("Google Sign-In Failed", err.message, "error");
+                }
+              },
+            });
+            wrap.innerHTML = "";
+            window.google.accounts.id.renderButton(wrap, {
+              theme: "outline",
+              size: "large",
+              shape: "pill",
+              text: "continue_with",
+              width: Math.min(340, wrap.clientWidth || 320),
+            });
+          } else if (attempt < 25) {
+            setTimeout(() => mountGoogleButton(attempt + 1), 200);
+          } else if (fallbackBtn) {
+            fallbackBtn.addEventListener("click", () => {
+              showToast("Google Script Blocked", "Could not load Google Sign-In. Check your internet connection.", "error");
+            });
+          }
+        };
+        mountGoogleButton(0);
+      } catch {
+        if (fallbackBtn) {
+          fallbackBtn.addEventListener("click", () => {
+            showToast("Google Sign-In Unavailable", "Could not check Google Sign-In configuration.", "error");
+          });
+        }
+      }
+    })();
   }
 
   // ===========================================================================
