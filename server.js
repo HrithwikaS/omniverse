@@ -855,11 +855,12 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 403, { error: 'Only Galaxy Heads and Administrators can process membership requests.' });
       }
       const parts = pathname.split('/');
-      const galaxyId = parts[3];
-      const studentId = parts[5];
+      const galaxyId = decodeURIComponent(parts[3] || '');
+      const studentId = decodeURIComponent(parts[5] || '');
       const galaxy = await store.getGalaxyById(galaxyId);
       if (!galaxy) return sendJson(res, 404, { error: 'Galaxy not found.' });
-      if (currentUser.role !== 'admin' && galaxy.teacher_id !== currentUser.id) {
+      const hasAllAccess = currentUser.role === 'admin' || !!currentUser.full_access;
+      if (!hasAllAccess && galaxy.teacher_id !== currentUser.id) {
         return sendJson(res, 403, { error: 'Only the assigned Galaxy Head or Administrator can process requests for this galaxy.' });
       }
       const body = await parseBody(req);
@@ -877,12 +878,15 @@ const server = http.createServer(async (req, res) => {
         link: `/cosmic-map?galaxy=${galaxyId}`,
       });
       await store.logActivity(currentUser, 'MEMBERSHIP_PROCESSED', `${action === 'approve' ? 'Approved' : 'Rejected'} membership for ${studentId} in ${galaxy.name}`, 'galaxy', galaxyId);
-      return sendJson(res, 200, result);
+      return sendJson(res, 200, {
+        ...result,
+        message: action === 'approve' ? `Approved membership for ${galaxy.name}.` : `Declined membership for ${galaxy.name}.`,
+      });
     }
 
     if (pathname.startsWith('/api/galaxies/') && pathname.endsWith('/join') && method === 'POST') {
       if (!currentUser) return sendJson(res, 401, { error: 'Authentication required.' });
-      const galaxyId = pathname.split('/')[3];
+      const galaxyId = decodeURIComponent(pathname.split('/')[3] || '');
       const galaxy = await store.getGalaxyById(galaxyId);
       if (!galaxy || galaxy.status !== 'active') return sendJson(res, 404, { error: 'Galaxy not found.' });
 
@@ -894,7 +898,9 @@ const server = http.createServer(async (req, res) => {
         if (result.alreadyPending) {
           return sendJson(res, 200, { status: 'pending', pending: true, message: `Your membership request for ${galaxy.name} is already pending.` });
         }
+        const notifiedIds = new Set();
         if (galaxy.teacher_id) {
+          notifiedIds.add(galaxy.teacher_id);
           await store.createNotification({
             recipientId: galaxy.teacher_id,
             type: 'galaxy',
@@ -905,8 +911,22 @@ const server = http.createServer(async (req, res) => {
             link: '/teacher',
           });
         }
+        const adminIds = await store.listActiveAdminIds();
+        for (const adminId of adminIds) {
+          if (notifiedIds.has(adminId)) continue;
+          notifiedIds.add(adminId);
+          await store.createNotification({
+            recipientId: adminId,
+            type: 'galaxy',
+            title: 'New Galaxy Membership Request',
+            message: `${currentUser.name} requested membership in ${galaxy.name}.`,
+            entityType: 'galaxy',
+            entityId: galaxyId,
+            link: '/admin',
+          });
+        }
         await store.logActivity(currentUser, 'MEMBERSHIP_REQUESTED', `Requested membership in ${galaxy.name}`, 'galaxy', galaxyId);
-        return sendJson(res, 200, { status: 'pending', pending: true, message: `Membership requested for ${galaxy.name}. Awaiting Galaxy Head approval.` });
+        return sendJson(res, 200, { status: 'pending', pending: true, message: `Membership requested for ${galaxy.name}. Awaiting Galaxy Head or Admin approval.` });
       }
 
       const targetStudentId = req.headers['x-target-student'] || currentUser.id;
@@ -966,8 +986,8 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Galaxy name, category, description, and chosen mentor are required.' });
       }
       const mentor = await store.getFullUserById(body.mentor_id);
-      if (!mentor || (mentor.role !== 'teacher' && mentor.role !== 'admin') || mentor.account_status !== 'active') {
-        return sendJson(res, 404, { error: 'Selected mentor is not available.' });
+      if (!mentor || mentor.role !== 'teacher' || mentor.account_status !== 'active') {
+        return sendJson(res, 404, { error: 'Selected mentor is not available. Please choose a teacher.' });
       }
       const createdReq = await store.createGalaxyCreationRequest(body, currentUser);
       await store.createNotification({

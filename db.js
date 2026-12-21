@@ -860,35 +860,34 @@ function initSqlite() {
         sqliteDb.prepare('DELETE FROM missions WHERE id = ? AND is_sample = 1').run(row.mission_id);
       }
     }
-    const upsertMsn = sqliteDb.prepare(`
-      INSERT INTO missions (id, student_id, explorer_name, explorer_grade, galaxy_id, title, tagline, category, description, objectives, outcomes, github_url, live_url, video_url, documentation, attachments_json, status, submission_date, reviewer_id, feedback, reviewed_at, is_sample)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Approved', ?, ?, ?, ?, 1)
-      ON CONFLICT(id) DO UPDATE SET
-        explorer_name = excluded.explorer_name,
-        explorer_grade = excluded.explorer_grade,
-        title = excluded.title,
-        tagline = excluded.tagline,
-        category = excluded.category,
-        description = excluded.description,
-        objectives = excluded.objectives,
-        outcomes = excluded.outcomes,
-        documentation = excluded.documentation,
-        attachments_json = excluded.attachments_json,
-        feedback = excluded.feedback
+    // Update only existing sample stars/missions without re-inserting ones deleted by admins/teachers
+    const updMsn = sqliteDb.prepare(`
+      UPDATE missions SET
+        explorer_name = ?,
+        explorer_grade = ?,
+        title = ?,
+        tagline = ?,
+        category = ?,
+        description = ?,
+        objectives = ?,
+        outcomes = ?,
+        documentation = ?,
+        attachments_json = ?,
+        feedback = ?
+      WHERE id = ? AND is_sample = 1
     `);
-    const upsertStr = sqliteDb.prepare(`
-      INSERT INTO stars (id, mission_id, galaxy_id, student_id, title, stellar_energy, star_classification, pos_x, pos_y, pos_z, star_color, approval_date, is_sample)
-      VALUES (?, ?, ?, ?, ?, 0, 'Young Star', ?, ?, ?, ?, ?, 1)
-      ON CONFLICT(id) DO UPDATE SET
-        title = excluded.title,
-        pos_x = excluded.pos_x,
-        pos_y = excluded.pos_y,
-        pos_z = excluded.pos_z,
-        star_color = excluded.star_color
+    const updStr = sqliteDb.prepare(`
+      UPDATE stars SET
+        title = ?,
+        pos_x = ?,
+        pos_y = ?,
+        pos_z = ?,
+        star_color = ?
+      WHERE id = ? AND is_sample = 1
     `);
     for (const p of seed.approvedProjects) {
-      upsertMsn.run(p.mission_id, p.student_id, p.explorer_name || null, p.explorer_grade || null, p.galaxy_id, p.title, p.tagline, p.category, p.description, p.objectives, p.outcomes, p.github_url, p.live_url, p.video_url, p.documentation, JSON.stringify(p.attachments), p.submission_date, p.reviewer_id, p.feedback, p.approval_date);
-      upsertStr.run(p.star_id, p.mission_id, p.galaxy_id, p.student_id, p.title, p.pos_x, p.pos_y, p.pos_z, p.star_color, p.approval_date);
+      updMsn.run(p.explorer_name || null, p.explorer_grade || null, p.title, p.tagline, p.category, p.description, p.objectives, p.outcomes, p.documentation, JSON.stringify(p.attachments), p.feedback, p.mission_id);
+      updStr.run(p.title, p.pos_x, p.pos_y, p.pos_z, p.star_color, p.star_id);
     }
   }
   try { sqliteDb.exec('ALTER TABLE users ADD COLUMN created_by TEXT'); } catch {}
@@ -1106,16 +1105,16 @@ async function initMongo() {
       }
     }
     if (seed.approvedProjects.length > 0) {
-      const t = await getThresholdsMongo();
       const keepSeedStarIds = seed.approvedProjects.map((p) => p.star_id);
       const keepSeedMissionIds = seed.approvedProjects.map((p) => p.mission_id);
       await Promise.all([
         mongoDb.collection('stars').deleteMany({ is_sample: 1, id: { $nin: keepSeedStarIds } }),
         mongoDb.collection('missions').deleteMany({ is_sample: 1, status: 'Approved', id: { $nin: keepSeedMissionIds } }),
       ]);
+      // Update only existing sample docs without upsert so deleted stars never reappear on restart
       for (const p of seed.approvedProjects) {
         await mongoDb.collection('missions').updateOne(
-          { id: p.mission_id },
+          { id: p.mission_id, is_sample: 1 },
           {
             $set: {
               explorer_name: p.explorer_name || null,
@@ -1130,26 +1129,10 @@ async function initMongo() {
               attachments_json: JSON.stringify(p.attachments),
               feedback: p.feedback,
             },
-            $setOnInsert: {
-              id: p.mission_id,
-              student_id: p.student_id,
-              galaxy_id: p.galaxy_id,
-              github_url: p.github_url,
-              live_url: p.live_url,
-              video_url: p.video_url,
-              status: 'Approved',
-              flagged: 0,
-              flag_reason: null,
-              submission_date: p.submission_date,
-              reviewer_id: p.reviewer_id,
-              reviewed_at: p.approval_date,
-              is_sample: 1,
-            },
-          },
-          { upsert: true }
+          }
         );
         await mongoDb.collection('stars').updateOne(
-          { id: p.star_id },
+          { id: p.star_id, is_sample: 1 },
           {
             $set: {
               title: p.title,
@@ -1158,18 +1141,7 @@ async function initMongo() {
               pos_z: p.pos_z,
               star_color: p.star_color,
             },
-            $setOnInsert: {
-              id: p.star_id,
-              mission_id: p.mission_id,
-              galaxy_id: p.galaxy_id,
-              student_id: p.student_id,
-              stellar_energy: 0,
-              star_classification: classifyWithThresholds(0, t),
-              approval_date: p.approval_date,
-              is_sample: 1,
-            },
-          },
-          { upsert: true }
+          }
         );
       }
     }
@@ -1821,6 +1793,7 @@ const store = {
 
   async getPendingMembershipRequests(currentUser) {
     await init();
+    const hasAllAccess = currentUser.role === 'admin' || !!currentUser.full_access;
     if (storageMode === 'mongodb') {
       const [pending, users, galaxies] = await Promise.all([
         mongoDb.collection('galaxy_members').find({ membership_status: 'pending' }).toArray(),
@@ -1833,12 +1806,14 @@ const store = {
         .filter((r) => {
           const g = galMap.get(r.galaxy_id);
           if (!g) return false;
-          if (currentUser.role === 'admin') return true;
+          if (hasAllAccess) return true;
           return g.teacher_id === currentUser.id;
         })
+        .sort((a, b) => String(b.joined_at || '').localeCompare(String(a.joined_at || '')))
         .map((r) => {
           const stu = userMap.get(r.student_id) || {};
           const gal = galMap.get(r.galaxy_id) || {};
+          const teacher = gal.teacher_id ? userMap.get(gal.teacher_id) : null;
           return {
             student_id: r.student_id,
             galaxy_id: r.galaxy_id,
@@ -1849,17 +1824,18 @@ const store = {
             student_section: stu.section || '',
             galaxy_name: gal.name || '',
             galaxy_code: gal.code || '',
+            galaxy_teacher_name: teacher ? teacher.name : 'Unassigned',
           };
         });
     }
-    const sql = currentUser.role === 'admin'
-      ? `SELECT gm.student_id, gm.galaxy_id, gm.joined_at, u.name as student_name, u.email as student_email, u.grade as student_grade, u.section as student_section, g.name as galaxy_name, g.code as galaxy_code
-         FROM galaxy_members gm JOIN users u ON gm.student_id = u.id JOIN galaxies g ON gm.galaxy_id = g.id
+    const sql = hasAllAccess
+      ? `SELECT gm.student_id, gm.galaxy_id, gm.joined_at, u.name as student_name, u.email as student_email, u.grade as student_grade, u.section as student_section, g.name as galaxy_name, g.code as galaxy_code, COALESCE(t.name, 'Unassigned') as galaxy_teacher_name
+         FROM galaxy_members gm JOIN users u ON gm.student_id = u.id JOIN galaxies g ON gm.galaxy_id = g.id LEFT JOIN users t ON g.teacher_id = t.id
          WHERE gm.membership_status = 'pending' AND g.status = 'active' ORDER BY gm.joined_at DESC`
-      : `SELECT gm.student_id, gm.galaxy_id, gm.joined_at, u.name as student_name, u.email as student_email, u.grade as student_grade, u.section as student_section, g.name as galaxy_name, g.code as galaxy_code
-         FROM galaxy_members gm JOIN users u ON gm.student_id = u.id JOIN galaxies g ON gm.galaxy_id = g.id
+      : `SELECT gm.student_id, gm.galaxy_id, gm.joined_at, u.name as student_name, u.email as student_email, u.grade as student_grade, u.section as student_section, g.name as galaxy_name, g.code as galaxy_code, COALESCE(t.name, 'Unassigned') as galaxy_teacher_name
+         FROM galaxy_members gm JOIN users u ON gm.student_id = u.id JOIN galaxies g ON gm.galaxy_id = g.id LEFT JOIN users t ON g.teacher_id = t.id
          WHERE gm.membership_status = 'pending' AND g.status = 'active' AND g.teacher_id = ? ORDER BY gm.joined_at DESC`;
-    return currentUser.role === 'admin' ? sqliteDb.prepare(sql).all() : sqliteDb.prepare(sql).all(currentUser.id);
+    return hasAllAccess ? sqliteDb.prepare(sql).all() : sqliteDb.prepare(sql).all(currentUser.id);
   },
 
   async processMembershipRequest(galaxyId, studentId, action) {
@@ -2800,25 +2776,38 @@ const store = {
     await init();
     if (storageMode === 'mongodb') {
       const list = await mongoDb.collection('users')
-        .find({ role: { $in: ['teacher', 'admin'] }, account_status: 'active', id: { $ne: 'usr-preview-teacher' } })
+        .find({ role: 'teacher', account_status: 'active', id: { $ne: 'usr-preview-teacher' } })
         .toArray();
       return list
-        .sort((a, b) => (a.role === 'teacher' ? 0 : 1) - (b.role === 'teacher' ? 0 : 1) || a.name.localeCompare(b.name))
+        .sort((a, b) => a.name.localeCompare(b.name))
         .map((u) => ({
           id: u.id,
           name: u.name,
           email: u.email,
           role: u.role,
-          department: u.department || (u.role === 'admin' ? 'Universe Administration' : 'Faculty Mentor'),
+          department: u.department || 'Faculty Mentor',
           teacher_code: u.teacher_code || null,
         }));
     }
     return sqliteDb.prepare(`
-      SELECT id, name, email, role, COALESCE(department, CASE WHEN role = 'admin' THEN 'Universe Administration' ELSE 'Faculty Mentor' END) as department, teacher_code
+      SELECT id, name, email, role, COALESCE(department, 'Faculty Mentor') as department, teacher_code
       FROM users
-      WHERE role IN ('teacher', 'admin') AND account_status = 'active' AND id != 'usr-preview-teacher'
-      ORDER BY CASE role WHEN 'teacher' THEN 0 ELSE 1 END, name ASC
+      WHERE role = 'teacher' AND account_status = 'active' AND id != 'usr-preview-teacher'
+      ORDER BY name ASC
     `).all();
+  },
+
+  async listActiveAdminIds() {
+    await init();
+    if (storageMode === 'mongodb') {
+      const admins = await mongoDb.collection('users')
+        .find({ role: 'admin', account_status: 'active' })
+        .toArray();
+      return admins.map((u) => u.id);
+    }
+    return sqliteDb.prepare(`
+      SELECT id FROM users WHERE role = 'admin' AND account_status = 'active'
+    `).all().map((u) => u.id);
   },
 
   async createGalaxyCreationRequest(body, currentUser) {

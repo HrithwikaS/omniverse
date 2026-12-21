@@ -587,6 +587,7 @@
       .toUpperCase();
 
     const pendingGalaxyReqs = (state.galaxyCreationRequests || []).filter((r) => r.status === 'Pending').length;
+    const pendingMembershipReqs = (state.membershipRequests || []).length;
     const coreNav = isVisitor()
       ? [
           { path: '/cosmic-map', icon: ICONS.map, label: 'Cosmic Map', badge: `${state.universe.galaxies.length}` },
@@ -610,6 +611,7 @@
             { path: '/teacher', tab: 'mission-control', icon: ICONS.mission, label: 'Review Submissions', badge: pendingCount ? `${pendingCount}` : null },
             { path: '/teacher', tab: 'galaxy-studio', icon: ICONS.galaxy, label: 'Galaxy Studio', badge: null },
             { path: '/teacher', tab: 'active-galaxies', icon: ICONS.map, label: 'Active Galaxies', badge: `${state.universe.galaxies.length}` },
+            { path: '/teacher', tab: 'requests', icon: ICONS.students, label: 'Membership Requests', badge: pendingMembershipReqs ? `${pendingMembershipReqs}` : null },
             { path: '/teacher', tab: 'galaxy-requests', icon: ICONS.galaxy, label: 'Galaxy Requests', badge: pendingGalaxyReqs ? `${pendingGalaxyReqs}` : null },
             { path: '/teacher', tab: 'constellation-creator', icon: ICONS.constellation, label: 'Constellations', badge: null },
             { path: '/teacher', tab: 'students', icon: ICONS.students, label: 'Students', badge: null },
@@ -620,6 +622,7 @@
       u.role === 'admin'
         ? [
             { path: '/admin', tab: 'analytics', icon: ICONS.admin, label: 'Overview', badge: null },
+            { path: '/admin', tab: 'requests', icon: ICONS.students, label: 'Membership Requests', badge: pendingMembershipReqs ? `${pendingMembershipReqs}` : null },
             { path: '/admin', tab: 'teachers', icon: ICONS.profile, label: 'Teachers', badge: null },
             { path: '/admin', tab: 'students', icon: ICONS.students, label: 'All Students', badge: null },
             { path: '/admin', tab: 'moderation', icon: ICONS.shield, label: 'Moderation', badge: null },
@@ -3035,7 +3038,7 @@
   // 5B. STUDENT GALAXY REQUEST PORTAL (/galaxy-requests)
   // ===========================================================================
   function renderGalaxyRequestPortal(root) {
-    const mentors = state.mentors || [];
+    const mentors = (state.mentors || []).filter((m) => m.role === 'teacher');
     const requests = state.galaxyCreationRequests || [];
 
     root.innerHTML = `
@@ -3069,10 +3072,10 @@
                 <select class="form-select" id="greq-mentor" required>
                   ${
                     mentors.length === 0
-                      ? `<option value="">No mentors available yet</option>`
+                      ? `<option value="">No teachers available yet</option>`
                       : mentors
                           .map(
-                            (m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} · ${escapeHtml(m.department || (m.role === 'admin' ? 'Administration' : 'Faculty Mentor'))}</option>`
+                            (m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} · ${escapeHtml(m.department || 'Faculty Mentor')}</option>`
                           )
                           .join('')
                   }
@@ -3396,14 +3399,15 @@
     });
   }
 
-  function renderTeacherMembershipRequests(container) {
+  function renderTeacherMembershipRequests(container, opts = {}) {
     const reqs = state.membershipRequests || [];
+    const isAllGalaxies = opts.isAdminView || state.user?.role === 'admin' || !!state.user?.full_access;
     container.innerHTML = `
       <div class="cosmic-card">
-        <h3 style="font-size:17.5px; font-weight:600; margin-bottom:14px;">Pending Galaxy Membership Requests (${reqs.length})</h3>
+        <h3 style="font-size:17.5px; font-weight:600; margin-bottom:14px;">${isAllGalaxies ? 'All Pending Galaxy Membership Requests' : 'Pending Galaxy Membership Requests'} (${reqs.length})</h3>
         ${
           reqs.length === 0
-            ? `<div style="color:var(--text-secondary); font-size:13px; padding:18px 0;">No pending membership requests for your galaxies.</div>`
+            ? `<div style="color:var(--text-secondary); font-size:13px; padding:18px 0;">${isAllGalaxies ? 'No pending membership requests across any galaxy.' : 'No pending membership requests for your galaxies.'}</div>`
             : `<div class="cosmic-table-wrap">
                 <table class="cosmic-table">
                   <thead>
@@ -3423,7 +3427,10 @@
                           <div style="font-weight:500;">${escapeHtml(r.student_name)}</div>
                           <div style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(r.student_email || '')} · ${escapeHtml(r.student_grade || '')}</div>
                         </td>
-                        <td>${escapeHtml(r.galaxy_name)}</td>
+                        <td>
+                          <div style="font-weight:500;">${escapeHtml(r.galaxy_name)}</div>
+                          <div style="font-size:11.5px; color:var(--text-muted);">Head: ${escapeHtml(r.galaxy_teacher_name || 'Unassigned')}</div>
+                        </td>
                         <td style="font-size:12px; color:var(--text-secondary);">${r.joined_at ? new Date(r.joined_at).toLocaleDateString() : 'Pending'}</td>
                         <td>
                           <div style="display:flex; gap:6px;">
@@ -3448,13 +3455,23 @@
         const sId = btn.getAttribute('data-req-stu');
         const action = btn.getAttribute('data-req-act');
         try {
-          const res = await api(`/api/galaxies/${gId}/requests/${sId}`, {
+          const res = await api(`/api/galaxies/${encodeURIComponent(gId)}/requests/${encodeURIComponent(sId)}`, {
             method: 'POST',
             body: JSON.stringify({ action }),
           });
           await refreshUniverseData();
-          renderTeacherPortal(document.getElementById('view-root'));
-          showToast(action === 'approve' ? 'Request Approved' : 'Request Rejected', res.message || `Membership ${action}ed.`, 'info');
+          renderSidebar();
+          const root = document.getElementById('view-root');
+          if (opts.isAdminView || state.route === '/admin') {
+            renderAdminPortal(root);
+          } else {
+            renderTeacherPortal(root);
+          }
+          showToast(
+            action === 'approve' ? 'Request Approved' : 'Request Rejected',
+            res.message || (action === 'approve' ? 'Membership approved.' : 'Membership rejected.'),
+            'info'
+          );
         } catch (err) {
           showToast('Error', err.message, 'error');
         }
@@ -4271,6 +4288,9 @@
           <button class="tab-btn ${state.adminTab === 'analytics' ? 'active' : ''}" data-a-tab="analytics">
             Platform Analytics
           </button>
+          <button class="tab-btn ${state.adminTab === 'requests' ? 'active' : ''}" data-a-tab="requests">
+            Membership Requests (${(state.membershipRequests || []).length})
+          </button>
           <button class="tab-btn ${state.adminTab === 'teachers' ? 'active' : ''}" data-a-tab="teachers">
             Teacher Accounts (${(state.adminData.teachers || []).length})
           </button>
@@ -4297,6 +4317,8 @@
     const body = document.getElementById('admin-tab-body');
     if (state.adminTab === 'analytics') {
       renderAdminAnalytics(body);
+    } else if (state.adminTab === 'requests') {
+      renderTeacherMembershipRequests(body, { isAdminView: true });
     } else if (state.adminTab === 'teachers') {
       renderAdminTeachers(body);
     } else if (state.adminTab === 'students') {
