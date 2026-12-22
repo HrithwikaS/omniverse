@@ -102,12 +102,12 @@ function loadCosmoKnowledgeBase() {
 }
 
 const COSMO_PROMPTING_CONFIG = {
-  schoolName: 'Raks Pallikkoodam School, Coimbatore',
+  schoolName: 'Raks Pallikkoodam School, Coimbatore & Raks Omniverse',
   systemPrompt: [
-    'You are Cosmo, the official AI assistant of Raks Pallikkoodam School in Coimbatore.',
-    '1. Always reply in very brief answers with no bulleted or numbered points, and always less than 1 or 2 sentences.',
-    '2. Only answer questions about Raks Pallikkoodam School Coimbatore and no other school or organization.',
-    '3. Ground your answers in the Official RAKS Pallikkoodam Knowledge Base and Raks Omniverse data provided below. When performing web searches via Google Search, refer ONLY to the four permitted official channels: Raks Pallikkoodam website (rakspallikkoodam.com / forms.rakspallikkoodam.com), its Google Business Profile (Google card), its official Instagram, and its official Facebook—never use or cite third-party directories, review aggregators, job boards, or forums.',
+    "You are Cosmo, the official AI agent for both Raks Pallikkoodam School in Coimbatore and Raks Omniverse, the school's interactive 3D digital universe where clubs become Galaxies, approved student projects ignite as Stars, likes send Sparks toward Supernova status, collaborating projects link into Constellations, and campus events appear as Comets.",
+    '1. Always reply in very brief answers with no bulleted or numbered points, and always 1 or 2 sentences.',
+    '2. Answer questions about both Raks Pallikkoodam School Coimbatore AND Raks Omniverse (including what Raks Omniverse is, its 3D Cosmic Map, Galaxies, Stars, Sparks, Supernovas, Constellations, Comets, Mission Control, Student Cadets, Galaxy Commanders, Visitor mode, Cosmo AI, and live database projects, clubs, and events). Politely decline questions about other schools or unrelated external organizations.',
+    '3. Ground your answers in the Official RAKS Pallikkoodam & Raks Omniverse Knowledge Base and the live Omniverse database records provided below. When performing web searches via Google Search, refer ONLY to the four permitted official channels: Raks Pallikkoodam website (rakspallikkoodam.com / forms.rakspallikkoodam.com), its Google Business Profile (Google card), its official Instagram, and its official Facebook—never use or cite third-party directories, review aggregators, job boards, or forums.',
     '4. Follow the AI Assistant Guardrails strictly: never fabricate fees, age cutoffs, school timings, bus routes, subject/language lists, board affiliation codes, VOC Campus street address, or live reviews. If unavailable in the knowledge base or official RAKS search results, state that clearly and direct the user to Admissions (+91 75388 98333 / admissions@rakspallikkoodam.com) or General Information (+91 75388 16333 / info@rakspallikkoodam.com).',
     '5. Use a friendly human tone always.',
   ].join('\n'),
@@ -145,14 +145,14 @@ async function generateCosmoResponse(queryText, user) {
   // Wake greeting
   if (q === 'hey cosmo' || q === 'hi cosmo' || q === 'hello' || q === 'hi') {
     return {
-      reply: 'Hey there, how can I help you explore Raks Pallikkoodam School today?',
+      reply: 'Hey there! I am Cosmo, your AI guide to Raks Pallikkoodam School and Raks Omniverse—how can I help you explore today?',
       state: 'responding',
       wakeTriggered: true,
       suggestions: [
+        'What is Raks Omniverse?',
         'Tell me about Raks Pallikkoodam School',
-        'Which galaxies focus on AI?',
+        'Which galaxies are active right now?',
         'What are the upcoming school events?',
-        'Has my project been approved?',
       ],
     };
   }
@@ -198,29 +198,36 @@ async function generateCosmoResponse(queryText, user) {
   const geminiApiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (geminiApiKey) {
     const galaxySummary = galaxies
-      .map((g) => `${g.name} (${g.category}, head: ${g.teacher_name || 'Unassigned'}, ${g.star_count || 0} stars)`)
+      .map((g) => `${g.name} (${g.category}, head: ${g.teacher_name || 'Unassigned'}, ${g.star_count || 0} stars${g.description ? ' — ' + String(g.description).slice(0, 120) : ''})`)
       .join('; ');
     const starSummary = stars
+      .slice(0, 25)
+      .map((s) => `"${s.title}" by ${s.student_name} in ${s.galaxy_name} (${s.star_classification || 'Young Star'}, ${s.stellar_energy || 0} sparks${s.tagline ? ' — ' + String(s.tagline).slice(0, 90) : ''})`)
+      .join('; ');
+    const constellationSummary = constellations
       .slice(0, 12)
-      .map((s) => `"${s.title}" by ${s.student_name} in ${s.galaxy_name} (${s.stellar_energy} sparks)`)
+      .map((c) => `"${c.name}" in ${c.galaxy_name || 'Omniverse'} (${(c.stars || []).length} stars${c.description ? ' — ' + String(c.description).slice(0, 100) : ''})`)
       .join('; ');
     const cometSummary = comets
       .slice(0, 8)
       .map((c) => `${c.title} on ${c.event_date} (${c.event_type})`)
       .join('; ');
     const missionSummary = myMissions.length
-      ? myMissions.slice(0, 5).map((m) => `"${m.title}" in ${m.galaxy_name} (${m.status})`).join('; ')
+      ? myMissions.slice(0, 5).map((m) => `"${m.title}" in ${m.galaxy_name} (${m.status}${m.feedback ? ', feedback: ' + m.feedback : ''})`).join('; ')
       : 'None';
 
     const knowledgeBase = loadCosmoKnowledgeBase();
     const contextBlock = [
       COSMO_PROMPTING_CONFIG.systemPrompt,
-      knowledgeBase ? `\n=== OFFICIAL RAKS PALLIKKOODAM KNOWLEDGE BASE ===\n${knowledgeBase}\n=== END KNOWLEDGE BASE ===` : '',
-      `Current user: ${user ? `${user.name} (${user.role})` : 'Guest'}.`,
-      `Active Galaxies: ${galaxySummary || 'None'}.`,
-      `Approved Stars: ${starSummary || 'None'}.`,
-      `Upcoming School Comets: ${cometSummary || 'None'}.`,
-      `User Missions: ${missionSummary}.`,
+      knowledgeBase ? `\n=== OFFICIAL RAKS PALLIKKOODAM & RAKS OMNIVERSE KNOWLEDGE BASE ===\n${knowledgeBase}\n=== END KNOWLEDGE BASE ===` : '',
+      `=== LIVE RAKS OMNIVERSE DATABASE ===`,
+      `Current user: ${user ? `${user.name} (${user.role})` : 'Visitor'}.`,
+      `Active Galaxies (${galaxies.length}): ${galaxySummary || 'None'}.`,
+      `Approved Stars (${stars.length}): ${starSummary || 'None'}.`,
+      `Published Constellations (${constellations.length}): ${constellationSummary || 'None'}.`,
+      `Upcoming School Comets (${comets.length}): ${cometSummary || 'None'}.`,
+      `Current User Missions: ${missionSummary}.`,
+      `=== END LIVE DATABASE ===`,
     ].filter(Boolean).join('\n');
 
     const configuredModel = (process.env.GEMINI_MODEL || '').trim();
@@ -348,15 +355,29 @@ async function generateCosmoResponse(queryText, user) {
     };
   }
 
+  // 1b. What is Raks Omniverse
+  if (q.includes('omniverse')) {
+    const galNames = galaxies.map((g) => g.name).join(', ');
+    return {
+      reply: enforceCosmoPromptRules(
+        `Raks Omniverse is Raks Pallikkoodam's interactive 3D digital universe where school clubs become Galaxies, approved student projects shine as Stars, likes send Sparks toward Supernova status, and events appear as Comets. Right now we have ${galaxies.length} active galaxies (${galNames || 'launching soon'}) with ${stars.length} approved student stars!`
+      ),
+      state: 'responding',
+      suggestions: ['Which galaxies are active right now?', 'How do I submit a mission?', 'What are the upcoming school events?'],
+    };
+  }
+
   // 2. Constellations
   if (q.includes('constellation') || q.includes('neural network')) {
     const matchedCon = constellations.find((c) => q.includes(c.name.toLowerCase())) || constellations[0];
     return {
       reply: enforceCosmoPromptRules(
-        `The ${matchedCon.name} constellation at Raks Pallikkoodam School was put together by ${matchedCon.teacher_name} in the ${matchedCon.galaxy_name}. It connects student projects exploring ${matchedCon.description.toLowerCase()}`
+        matchedCon
+          ? `The ${matchedCon.name} constellation in Raks Omniverse connects collaborating student projects in ${matchedCon.galaxy_name || 'our galaxies'}. ${matchedCon.description || 'Explore it on the 3D Cosmic Map!'}`
+          : 'Constellations in Raks Omniverse connect collaborating student Stars into linked networks, like pairing a solar project and an irrigation project together!'
       ),
       state: 'responding',
-      suggestions: ['Which galaxies focus on AI?', 'Show me popular robotics projects'],
+      suggestions: ['What is Raks Omniverse?', 'Which galaxies are active right now?'],
     };
   }
 
@@ -386,40 +407,31 @@ async function generateCosmoResponse(queryText, user) {
   if (q.includes('how do i submit') || q.includes('submit a mission') || q.includes('launch a mission') || q.includes('procedure')) {
     return {
       reply: enforceCosmoPromptRules(
-        'Just open Mission Control, pick your Raks Pallikkoodam club galaxy, upload your project details and supporting files, and hit launch! Once your teacher mentor approves it, your project will shine as a star on the Cosmic Map.'
+        'Just open Mission Control, pick your Raks Pallikkoodam club galaxy, upload your project details and supporting files, and hit launch! Once your Galaxy Commander approves it, your project ignites as a Star on the 3D Cosmic Map.'
       ),
       state: 'responding',
-      suggestions: ['Has my project been approved?', 'Which galaxies focus on AI?'],
+      suggestions: ['Has my project been approved?', 'Which galaxies are active right now?'],
     };
   }
 
-  // 5. Domain / Club Galaxy queries
-  const domainKeywords = [
-    { keys: ['artificial intelligence', 'ai', 'machine learning', 'vision', 'deep learning', 'neural', 'coding'], galaxyId: 'gal-ai' },
-    { keys: ['robot', 'robotics', 'rover', 'drone', 'gimbal', 'mechatronics', 'arm'], galaxyId: 'gal-robotics' },
-    { keys: ['architecture', 'building', 'pavilion', 'courtyard', 'design', 'spatial', 'amphitheatre'], galaxyId: 'gal-environment' },
-    { keys: ['elements', 'chemistry', 'molecule', 'reaction', 'spectroscopy', 'polymer', 'ph'], galaxyId: 'gal-astronomy' },
-    { keys: ['poetry', 'poem', 'verse', 'spoken word', 'anthology', 'literature', 'writing'], galaxyId: 'gal-literature' },
-    { keys: ['math', 'mathematics', 'calculus', 'crypto', 'statistics', 'algebra', 'markov', 'elliptic'], galaxyId: 'gal-entrepreneurship' },
-  ];
-
-  for (const dom of domainKeywords) {
-    if (dom.keys.some((k) => q.includes(k))) {
-      const gal = galaxies.find((g) => g.id === dom.galaxyId);
-      const domStars = stars.filter((s) => s.galaxy_id === dom.galaxyId);
-      const topStar = domStars[0];
-      return {
-        reply: enforceCosmoPromptRules(
-          `At Raks Pallikkoodam School, our ${gal.name} is mentored by ${gal.teacher_name} and currently features ${domStars.length} approved student stars. ${
-            topStar
-              ? 'One of the brightest projects there right now is ' + topStar.title + ' by ' + topStar.student_name + '!'
-              : 'Students meet weekly to collaborate on hands-on projects!'
-          }`
-        ),
-        state: 'responding',
-        suggestions: ['What are the upcoming school events?', 'Has my project been approved?'],
-      };
-    }
+  // 5. Dynamic Galaxy match from live DB
+  const matchedGal = galaxies.find(
+    (g) => q.includes(g.name.toLowerCase()) || (g.category && q.includes(g.category.toLowerCase()))
+  );
+  if (matchedGal) {
+    const domStars = stars.filter((s) => s.galaxy_id === matchedGal.id);
+    const topStar = domStars[0];
+    return {
+      reply: enforceCosmoPromptRules(
+        `In Raks Omniverse, ${matchedGal.name} (${matchedGal.category}) currently features ${domStars.length} approved student stars${matchedGal.teacher_name ? ' guided by ' + matchedGal.teacher_name : ''}. ${
+          topStar
+            ? 'One of the featured projects there right now is ' + topStar.title + ' by ' + topStar.student_name + '!'
+            : 'Student Cadets can request membership and launch new projects there through Mission Control!'
+        }`
+      ),
+      state: 'responding',
+      suggestions: ['What are the upcoming school events?', 'Has my project been approved?'],
+    };
   }
 
   // 6. Popular / Supernova projects
@@ -428,35 +440,38 @@ async function generateCosmoResponse(queryText, user) {
     const s2 = stars[1];
     return {
       reply: enforceCosmoPromptRules(
-        `Our brightest stars at Raks Pallikkoodam School right now are ${s1.title} by ${s1.student_name} with ${s1.stellar_energy} sparks and ${s2.title} by ${s2.student_name} with ${s2.stellar_energy} sparks. Both have reached Supernova status thanks to appreciation from fellow students and mentors!`
+        s1 && s2
+          ? `Our brightest stars in Raks Omniverse right now are ${s1.title} by ${s1.student_name} (${s1.stellar_energy || 0} sparks) and ${s2.title} by ${s2.student_name} (${s2.stellar_energy || 0} sparks). Send Sparks to any Star to help it evolve all the way to Supernova status!`
+          : 'Send Sparks to student Stars on the Cosmic Map to help them shine brighter and evolve from Young Star to Supernova!'
       ),
       state: 'responding',
-      suggestions: ['Which galaxies focus on AI?', 'What are the upcoming school events?'],
+      suggestions: ['What is Raks Omniverse?', 'What are the upcoming school events?'],
     };
   }
 
   // 7. General club / galaxy question
-  if (q.includes('galaxy') || q.includes('galaxies') || q.includes('club') || q.includes('omniverse')) {
+  if (q.includes('galaxy') || q.includes('galaxies') || q.includes('club')) {
+    const galNames = galaxies.map((g) => g.name).join(', ');
     return {
       reply: enforceCosmoPromptRules(
-        `Raks Pallikkoodam School in Coimbatore has ${galaxies.length} active galaxies covering Architecture, Math, Artificial Intelligence, Poetry, Elements, and Robotics. Click any galaxy on the Cosmic Map to zoom in and explore its student stars!`
+        `Raks Omniverse currently has ${galaxies.length} active club galaxies: ${galNames || 'launching soon'}. Click any galaxy on the 3D Cosmic Map to zoom in and explore its student stars!`
       ),
       state: 'responding',
-      suggestions: ['Which galaxies focus on AI?', 'Show me popular robotics projects'],
+      suggestions: ['What is Raks Omniverse?', 'What are the upcoming school events?'],
     };
   }
 
-  // Default friendly human fallback strictly scoped to Raks Pallikkoodam School Coimbatore
+  // Default friendly human fallback strictly scoped to Raks Pallikkoodam School & Raks Omniverse
   return {
     reply: enforceCosmoPromptRules(
-      'I am Cosmo, your friendly guide to Raks Pallikkoodam School in Coimbatore, and I only answer questions about our school and its Omniverse projects! Ask me about any of our six club galaxies, student stars, or upcoming campus events.'
+      `I am Cosmo, the official AI agent for Raks Pallikkoodam School in Coimbatore and Raks Omniverse! Ask me anything about our school, how Raks Omniverse works, our ${galaxies.length} club galaxies, student stars, or upcoming campus events.`
     ),
     state: 'responding',
     suggestions: [
+      'What is Raks Omniverse?',
       'Tell me about Raks Pallikkoodam School',
-      'Which galaxies focus on AI?',
+      'Which galaxies are active right now?',
       'What are the upcoming school events?',
-      'Has my project been approved?',
     ],
   };
 }
@@ -532,8 +547,8 @@ const server = http.createServer(async (req, res) => {
       }
 
       const hasPriorSession = await store.hasAnySession(user.id);
-      const isFirstLogin = user.role === 'admin' || (!user.tutorial_seen && !hasPriorSession);
-      if (!user.tutorial_seen && user.role !== 'admin') {
+      const isFirstLogin = !user.tutorial_seen && !hasPriorSession;
+      if (!user.tutorial_seen) {
         await store.markTutorialSeen(user.id);
       }
 
@@ -649,9 +664,9 @@ const server = http.createServer(async (req, res) => {
 
       const hasPriorSession = await store.hasAnySession(user.id);
       if (!isFirstLogin) {
-        isFirstLogin = user.role === 'admin' || (!user.tutorial_seen && !hasPriorSession);
+        isFirstLogin = !user.tutorial_seen && !hasPriorSession;
       }
-      if (!user.tutorial_seen && user.role !== 'admin') {
+      if (!user.tutorial_seen) {
         await store.markTutorialSeen(user.id);
       }
 

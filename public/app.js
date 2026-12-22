@@ -88,16 +88,16 @@
     cosmoMessages: [
       {
         sender: 'ai',
-        text: "Hey there! I'm Cosmo, your friendly guide to Raks Pallikkoodam School in Coimbatore—tap the mic or ask me anything about our school clubs, student stars, or upcoming events.",
+        text: "Hey there! I'm Cosmo, the official AI agent for Raks Pallikkoodam School and Raks Omniverse—tap the mic or ask me anything about our school, how the Omniverse works, club galaxies, student stars, or upcoming events.",
         time: "Now",
       },
     ],
     cosmoSuggestions: [
-      'Hey Cosmo',
-      'Which galaxies focus on artificial intelligence?',
-      'Show me the most popular robotics projects.',
+      'What is Raks Omniverse?',
+      'Tell me about Raks Pallikkoodam School',
+      'Which galaxies are active right now?',
+      'What projects are in TechHub?',
       'What are the upcoming school events?',
-      'Tell me about the Neural Networks constellation.',
       'Has my project been approved?',
     ],
 
@@ -2834,6 +2834,7 @@
             </div>
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-ghost" id="prof-replay-tutorial-btn">Play Tutorial</button>
             <button class="btn btn-ghost" id="stu-explore-map-btn">Cosmic Map</button>
             ${u.role === 'student' ? `<button class="btn btn-cyan" id="stu-req-galaxy-btn">Request a Galaxy</button>` : ''}
             <button class="btn btn-primary" id="stu-launch-msn-btn">Mission Control</button>
@@ -2977,6 +2978,13 @@
       </div>
     `;
 
+    const replayTutBtn = document.getElementById('prof-replay-tutorial-btn');
+    if (replayTutBtn) {
+      replayTutBtn.addEventListener('click', () => {
+        navigate('/cosmic-map');
+        setTimeout(() => startInteractiveTutorial(), 180);
+      });
+    }
     document.getElementById('stu-explore-map-btn').addEventListener('click', () => navigate('/cosmic-map'));
     const reqGalBtn = document.getElementById('stu-req-galaxy-btn');
     if (reqGalBtn) reqGalBtn.addEventListener('click', () => navigate('/galaxy-requests'));
@@ -5139,10 +5147,8 @@
       renderShell();
       overlay.innerHTML = "";
       const seenKey = 'omniverse_tutorial_seen_' + data.user.id;
-      const shouldShowTutorial = data.user.role === 'admin' || (!!data.isFirstLogin && localStorage.getItem(seenKey) !== '1');
-      if (data.user.role !== 'admin') {
-        localStorage.setItem(seenKey, '1');
-      }
+      const shouldShowTutorial = !!data.isFirstLogin && localStorage.getItem(seenKey) !== '1';
+      localStorage.setItem(seenKey, '1');
       const launchTour = () => {
         if (shouldShowTutorial) {
           setTimeout(() => startInteractiveTutorial(), 180);

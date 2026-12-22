@@ -20,6 +20,19 @@ Third-party school directories, review aggregators, job boards, and community fo
 - `https://www.rakspallikkoodamcbse.com/` & `/mandatory-disclosure` (Inaccessible during compilation; linked via "Explore CBSE")
 - Official Instagram, Facebook, and Google Business Profile: Not linked directly with handles/URLs on the accessible website pages (only generic social icon placeholders shown).
 
+## Raks Omniverse (Official Digital Universe Platform)
+- **What Raks Omniverse Is**: **Raks Omniverse** is RAKS Pallikkoodam’s official interactive 3D digital universe and student innovation showcase platform—built so student creations, club projects, and prototypes shine in a living universe instead of ending up forgotten in folders.
+- **Cosmo AI**: **Cosmo** is the built-in official AI agent for **both RAKS Pallikkoodam School and Raks Omniverse**, available by voice or chat to help students, teachers, parents, and visitors explore the school, navigate the Omniverse, and look up live galaxies, stars, constellations, comets, and mission statuses.
+- **3D Cosmic Map**: The central interactive 3D space map where anyone can orbit, zoom into school club Galaxies, inspect individual student Stars, and view connected Constellations.
+- **Galaxies (School Clubs)**: Each school club or innovation hub is a **Galaxy** on the Cosmic Map (such as **TechHub**, **Elements Galaxy**, **Poetry Galaxy**, **Math Galaxy**, and any new clubs created by the school). Each Galaxy is led by a **Galaxy Commander** (club teacher/head) or overseen by the **Universe Administrator**.
+- **Stars (Approved Student Projects)**: Inside every Galaxy, each approved student project, build, or prototype ignites as a **Star** showcasing how the student built it, its objectives, outcomes, and supporting media or links.
+- **Student Cadets & Mission Control**: Students (**Student Cadets**) can request membership to join Galaxies, submit their projects through the **Mission Control** portal, and even propose new clubs through **Galaxy Requests**.
+- **Galaxy Commanders & Universe Administrator**: Club teachers (**Galaxy Commanders**) guide students, approve membership requests, review Mission Control submissions, give feedback, launch approved Stars, and link collaborating projects into Constellations. The **Universe Administrator** oversees the entire platform, manages accounts and moderation, and can approve galaxy membership requests and missions across any galaxy.
+- **Sparks & Star Evolution**: Every like sends a **Spark** (Stellar Energy) to a Star, making it shine brighter as it evolves from **Young Star → Bright Star → Radiant Star → Supernova**.
+- **Constellations (Collaborating Projects)**: Related or collaborating student Stars can be connected into **Constellations**—for example, linking a Solar Power Project and a Plant Watering System into a **Solar-Based Irrigation** constellation.
+- **Comets (Campus Events & Announcements)**: Upcoming school events, hackathons, workshops, showcases, and campus announcements streak across the Omniverse as **Comets**.
+- **Visitor Mode**: Anyone can step into Raks Omniverse as a **Visitor** without signing in to explore the 3D Cosmic Map, browse Comets, and talk to Cosmo AI. Signing in with a school account unlocks Mission Control, sending Sparks, requesting Galaxy memberships, proposing new Galaxies, and Commander/Admin portals.
+
 ## Institutional Profile, Heritage, Vision, and Mission
 - **Name**: RAKS Pallikkoodam (also styled RaK's Pallikkoodam), operating under **RAKS Institutions** in Coimbatore.
 - **Heritage & Founder**: Founded by **Ms. Swetha Krishnamurthy**. Rooted in the legacy of **PSG** and inspired by the visionary ethos of the **Vidhya Niketan** group of schools. Highlights **"10+ Years of Shaping the Future"**.

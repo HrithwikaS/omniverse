@@ -1858,6 +1858,7 @@
   <!-- ============================================================
        STAGE 2 & 3: LAUNCH BUTTON + SCROLL-UP COUNTDOWN (5 4 3 2 1)
        ============================================================ -->
+  <!-- COMMENTED OUT: Launch button & countdown stage
   <div id="launch-stage-wrapper">
     <div id="scroll-track">
       <section class="ceremony-screen" id="trigger-screen">
@@ -1878,6 +1879,7 @@
       </section>
     </div>
   </div>
+  -->
 
   <!-- ============================================================
        STAGE 5: LIVE HOME PAGE (ALL 4 GALAXIES + "RAKS OMNIVERSE IS LIVE")
@@ -3076,11 +3078,16 @@
         tutAnimActive = false;
         tutorialStage.classList.remove('visible');
 
-        // Reveal Stage 2: Gleaming red LAUNCH RAKS OMNIVERSE button
+        /* COMMENTED OUT: Reveal Stage 2: Gleaming red LAUNCH RAKS OMNIVERSE button
         ceremonyActive = true;
         requestAnimationFrame(animateCeremony);
         launchStageWrapper.classList.remove('hidden');
         launchStageWrapper.classList.add('visible');
+        */
+
+        homeReplica.classList.add('visible');
+        cosmicMap.start();
+        cosmicMap.launchAllGalaxiesSimultaneously();
       }
 
       document.getElementById('tour-skip-btn').addEventListener('click', () => {
@@ -3405,13 +3412,15 @@
       /* ==============================================================
          5. LAUNCH BUTTON -> COUNTDOWN -> ROCKET -> STAR CONFETTI -> ALL 4 GALAXIES LIVE
          ============================================================== */
+      const homeReplica = document.getElementById('home-replica');
+
+      /* COMMENTED OUT: Launch button, countdown, rocket & ceremony sequence
       const launchStageWrapper = document.getElementById('launch-stage-wrapper');
       const launchBtn = document.getElementById('launch-trigger-btn');
       const scrollTrack = document.getElementById('scroll-track');
       const countdownStatus = document.getElementById('countdown-status');
       const countdownStage = document.getElementById('countdown-stage');
       const countdownNumber = document.getElementById('countdown-number');
-      const homeReplica = document.getElementById('home-replica');
 
       let ceremonyStarted = false;
 
@@ -3489,6 +3498,7 @@
       }
 
       launchBtn.addEventListener('click', runCeremonySequence);
+      */
 
       /* ==============================================================
          6. 3D COSMIC MAP HOME PAGE (ALL 4 GALAXIES LAUNCH AUTOMATICALLY)
